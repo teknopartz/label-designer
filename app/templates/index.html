@@ -1109,16 +1109,25 @@ sayBtn.addEventListener('click', () => {
 
 // Only a label too long for the space above the keyboard needs this.
 function keepTypingInView() {
-  if (!typingNode || !window.visualViewport) return;
+  if (typingNode) bringIntoView(typingNode);
+}
+
+// Scroll the label to show something on it that's under the keyboard, under a
+// phone's sheet of icons, or off the end of the space for a long label.
+function bringIntoView(node, behavior = 'instant') {
   const wrap = document.getElementById('stage-wrap');
   const area = wrap.getBoundingClientRect();
   const paperTop = document.getElementById('paper').getBoundingClientRect().top;
-  const box = typingNode.getClientRect({ relativeTo: stage });
-  const visibleBottom = Math.min(area.bottom, visualViewport.offsetTop + visualViewport.height);
+  const box = node.getClientRect({ relativeTo: stage });
+  const sheets = ['iconPicker', 'fontPicker', 'templatesPanel'].map(id => document.getElementById(id).getBoundingClientRect())
+    .filter(sheet => sheet.height && sheet.top > area.top && sheet.left < area.right - 1); // over it, not beside it
+  const visibleBottom = Math.min(area.bottom, ...sheets.map(sheet => sheet.top), window.visualViewport ? visualViewport.offsetTop + visualViewport.height : Infinity);
   wrap.style.paddingBottom = area.bottom - visibleBottom + 16 + 'px';
   const top = paperTop + box.y * viewScale, bottom = top + box.height * viewScale;
-  if (bottom > visibleBottom - 8) wrap.scrollTop += Math.min(bottom - visibleBottom + 8, top - area.top - 8);
-  else if (top < area.top + 8) wrap.scrollTop -= area.top + 8 - top;
+  let by = 0;
+  if (bottom > visibleBottom - 8) by = Math.min(bottom - visibleBottom + 8, top - area.top - 8);
+  else if (top < area.top + 8) by = top - area.top - 8;
+  if (by) wrap.scrollBy({ top: by, behavior });
 }
 if (window.visualViewport) visualViewport.addEventListener('resize', keepTypingInView);
 
@@ -1705,6 +1714,7 @@ const TOP_PANEL_IDS = ['panel', 'fontPicker', 'iconPicker', 'templatesPanel'];
 function showTopPanel(id) {
   TOP_PANEL_IDS.forEach(pid => { document.getElementById(pid).style.display = pid === id ? '' : 'none'; });
   document.body.classList.toggle('picking', id !== 'panel');
+  if (id === 'panel' && !typingNode) document.getElementById('stage-wrap').style.paddingBottom = ''; // see bringIntoView
   updateActiveTab();
 }
 
@@ -2263,6 +2273,7 @@ function pasteElement(desc) {
 // Borders don't count: things are meant to be inside them.
 const CLEAR_GAP = 12;
 function putClear(node) {
+  requestAnimationFrame(() => { if (elements.includes(node)) bringIntoView(node, 'smooth'); }); // once it's on the label
   const type = node.getAttr('elementType');
   const others = elements.filter(el => el !== node && (type === 'border' || el.getAttr('elementType') !== 'border'));
   for (let i = 0; i <= others.length; i++) {
