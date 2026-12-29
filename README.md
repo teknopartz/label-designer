@@ -9,7 +9,7 @@ It started as a replacement for [brother_ql_web](https://github.com/pklaus/broth
 ## Features
 
 - **Text** with bold/italic, resize from any handle, and "Fit to width" to make it as large as the label allows
-- **Any Google Font**, searchable by name or category and installed on demand
+- **Any Google Font**, searchable by name or category and installed on demand. Type in the list of installed fonts to jump to one.
 - **Clip art, emoji and icons**: fantasy, animal, space, sea and other clip art, colour or outline emoji, and Material Symbols, all searchable or browsable by category
 - **Images**, converted to black and white with an adjustable threshold
 - **Dates**: insert today's date, pick one, nudge ±1 day, choose the format. Saved templates reset to today when loaded.
@@ -18,9 +18,11 @@ It started as a replacement for [brother_ql_web](https://github.com/pklaus/broth
 - **Layering**: bring to front / send to back
 - **Centring**: centre an element across or down the label in one tap
 - **Magic fit**: one tap scales everything up to fill the tape, spaced evenly, centred, with a margin all round
+- **Duplicate**: a button, Ctrl/Cmd+D, Ctrl/Cmd+C then V, or hold Alt/Option and drag
 - **Undo / redo**: buttons, or Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z
 - **Printer status**: the Print button greys out with a warning when the printer is switched off
 - **Templates**: save, load and delete named designs (stored on the server)
+- **Phone layout** sized for screens as small as an iPhone SE: tap some text and type, with the label in view above the keyboard
 - **Installable** as a home-screen app on phones and tablets
 
 ## Hardware support

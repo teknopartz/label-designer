@@ -2,7 +2,8 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
   <title>LabelSmith</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/static/icons_app/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/static/icons_app/favicon-192.png">
@@ -40,15 +41,18 @@
        border by 1px), the rest look like inactive tabs sitting behind it.
        That makes a heading inside the panel unnecessary. */
     .toolbar button { padding: 14px 16px; font-size: 1.05rem; cursor: pointer; background: #e9e9ec; color: #555; border: 1px solid #ccc; border-bottom: none; border-radius: 8px 8px 0 0; }
-    .toolbar button:hover { background: #f2f2f5; }
+    @media (hover: hover) { .toolbar button:hover { background: #f2f2f5; } }
     .toolbar button.tab-active { background: #fafcff; color: #222; font-weight: 600; margin-bottom: -1px; padding-bottom: 15px; }
     /* Sized to hug its actual content (the canvas) — must NOT stretch to
        fill its grid column, or the background visually extends past the
        true label edge while dragged elements still clip exactly at the real
        boundary. max-width limits the content box, so it leaves room for the
        padding and border, or they'd spill out of the column. */
-    #stage-wrap { grid-area: stage; justify-self: center; align-self: start; border: 1px solid #ccc; background: #fafafa; padding: 12px; max-width: calc(100% - 26px); overflow-x: auto; }
-    #stage-container { transform-origin: top left; }
+    #stage-wrap { grid-area: stage; justify-self: center; align-self: start; border: 1px solid #ccc; background: #fafafa; padding: 12px 12px 36px; max-width: calc(100% - 26px); }
+    /* The label itself, at its on-screen size. The canvas is a little larger
+       all round (see `bleed`), so handles on the label's edge aren't cut off. */
+    #paper { position: relative; width: 696px; max-width: 100%; }
+    #stage-container { position: absolute; transform-origin: top left; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 
     /* Property panel: shares the .dropdown-panel card chrome (border/
        radius/background/shadow) so it looks like the same single area as
@@ -80,9 +84,14 @@
     .font-dropdown-btn { width: 100%; box-sizing: border-box; text-align: left; padding: 10px; font-size: 1rem; background: white; border: 1px solid #bbb; border-radius: 4px; cursor: pointer; }
     .font-dropdown-list { position: absolute; z-index: 20; top: 100%; left: 0; right: 0; max-height: 260px; overflow-y: auto; background: white; border: 1px solid #bbb; border-radius: 4px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); display: none; }
     .font-dropdown-list.open { display: block; }
+    /* Type a name to jump to it (see wireFontDropdown). */
+    .font-dropdown-find { position: sticky; top: 0; padding: 8px; background: white; border-bottom: 1px solid #ddd; }
+    #panel .font-dropdown-find input { width: 100%; height: 42px; padding: 0 10px; border: 1px solid #bbb; border-radius: 4px; }
     .font-dropdown-item { padding: 12px; font-size: 1.15rem; cursor: pointer; border-bottom: 1px solid #eee; }
-    .font-dropdown-item:hover, .font-dropdown-item:focus { background: #f0f6ff; }
+    .font-dropdown-item:focus { background: #f0f6ff; }
+    @media (hover: hover) { .font-dropdown-item:hover { background: #f0f6ff; } }
     .font-dropdown-item.selected { background: #e6f0ff; }
+    .font-dropdown-item.found { background: #2563eb; color: white; }
 
     /* Each side is a column stacked from the bottom up (see .layout). Both
        share one min-width so the canvas stays centred even when the grid is
@@ -147,20 +156,190 @@
       animation: font-spin 0.7s linear infinite; vertical-align: middle;
     }
     @keyframes font-spin { to { transform: rotate(360deg); } }
+    .template-row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+    .template-row span { flex: 1; }
+    .template-row button { padding: 4px 10px; }
+    .template-row .sure { color: #b00; font-weight: 600; }
+
+    /* Only the phone layout uses these. */
+    #says, .cap, .phone-only { display: none; }
+
+    /* ---------- phone ----------
+       A fixed frame the size of the screen; only what's inside each part
+       changes. The text field is at the top because that's the one place the
+       keyboard never covers, and the controls are at the bottom, where the
+       keyboard goes. So opening the keyboard moves nothing: it slides over
+       the controls while the label stays in view, changing as you type.
+       Sized for an iPhone SE (375 x 549 with Safari's bars showing).
+       PHONE_QUERY in the script must match this query. */
+    @media (max-width: 700px), (max-height: 500px) and (pointer: coarse) {
+      html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+      body {
+        position: fixed; inset: 0; height: 100dvh; box-sizing: border-box; max-width: none; margin: 0;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        display: grid; grid-template-columns: 112px minmax(0, 1fr) 112px;
+        grid-template-rows: 46px 52px minmax(0, 1fr) 42px 154px 52px;
+        grid-template-areas: "history title print" "says says says" "stage stage stage" "magic status templates" "panel panel panel" "tabs tabs tabs";
+        -webkit-text-size-adjust: 100%;
+      }
+      .layout, .actions { display: contents; }
+
+      /* Same shape for every button; iOS otherwise draws its own pills. */
+      button, select, input[type=date] { -webkit-appearance: none; appearance: none; box-sizing: border-box; margin: 0; border: 1px solid #c4c4c9; border-radius: 6px; background: #f1f1f4; color: #333; font-family: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+      button { -webkit-user-select: none; user-select: none; }
+      select { padding-right: 24px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23555' stroke-width='1.6'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 9px center !important; }
+      button:active { background: #dcdce2; }
+      button:disabled { opacity: 0.4; }
+      /* Under 16px, iOS zooms the whole page in when a field is tapped. */
+      input, select, textarea, #panel input[type=text] { font-size: 16px; }
+
+      h1 { grid-area: title; align-self: center; margin: 0; font-size: 21px; line-height: 40px; height: 40px; overflow: hidden; white-space: nowrap; }
+      .title-emoji, .title-sub { display: none; }
+      .history-row { grid-area: history; align-self: center; margin-left: 8px; gap: 6px; }
+      .history-row button { height: 38px; font-size: 1.25rem; }
+      #printBtn { grid-area: print; align-self: center; margin-right: 8px; height: 38px; padding: 0; font-size: 1rem; font-weight: 600; border-width: 2px; border-color: #333; }
+
+      /* What the selected text says, or a selected date's date. */
+      #says { grid-area: says; display: flex; gap: 6px; padding: 2px 8px 6px; }
+      #sayText { flex: 1; min-width: 0; box-sizing: border-box; height: 44px; margin: 0; padding: 11px 10px; border: 1px solid #9a9aa2; border-radius: 6px; background: white; color: #222; font: 16px/20px system-ui, sans-serif; resize: none; -webkit-appearance: none; appearance: none; }
+      #sayText.lines { padding-top: 1px; padding-bottom: 1px; }
+      #sayText:focus { outline: 2px solid #2563eb; outline-offset: -1px; }
+      #sayText:disabled { background: #f4f4f6; border-color: #d5d5da; opacity: 1; }
+      #sayBtn { flex: 0 0 76px; height: 44px; padding: 0; font-size: 0.95rem; }
+      .typing #sayBtn { background: #2563eb; border-color: #2563eb; color: white; font-weight: 600; }
+      #sayDate { display: none; }
+      #says.is-date > :not(#sayDate) { display: none; }
+      #says.is-date #sayDate { display: grid; grid-template-columns: 42px minmax(0, 1fr) 42px 142px; gap: 6px; width: 100%; }
+      #sayDate > * { width: 100%; height: 44px; min-width: 0; padding: 0 6px; font-size: 16px; }
+      #sayDate input { background: white; }
+
+      #stage-wrap { grid-area: stage; justify-self: stretch; align-self: stretch; max-width: none; border: solid #dcdce0; border-width: 1px 0; padding: 28px 16px 16px; background: #ececef; overflow: hidden auto; overscroll-behavior: contain; }
+      #paper { width: auto; background: white; box-shadow: 0 0 0 1px #c9c9ce; }
+
+      #magicFitBtn, #templatesBtn { align-self: center; height: 34px; padding: 0; font-size: 0.85rem; }
+      #magicFitBtn { grid-area: magic; margin-left: 8px; }
+      #templatesBtn { grid-area: templates; margin-right: 8px; }
+      #status { grid-area: status; align-self: center; justify-self: center; max-width: none; padding: 0 6px; font-size: 0.75rem; line-height: 1.2; text-align: center; }
+
+      /* Along the foot: the same tabs, joined to the panel above them. */
+      .toolbar { grid-area: tabs; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; }
+      .toolbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; font-size: 0.7rem; border: 0; border-top: 1px solid #ccc; border-radius: 0 0 6px 6px; background: #e9e9ec; }
+      .toolbar .ico { font-size: 1.25rem; line-height: 1.2; }
+      .toolbar button.tab-active { margin: 0; padding: 0; border-top-color: #fafcff; background: #fafcff; }
+
+      .dropdown-panel { margin: 0; border-width: 1px 0 0; border-radius: 0; box-shadow: none; }
+      #panel { grid-area: panel; padding: 7px 8px; font-size: 0.85rem; overflow: hidden; }
+      #panel button { padding: 0; font-size: 0.85rem; }
+      /* Always three rows: two for the kind of thing selected, and the same
+         eight buttons along the bottom whatever it is. */
+      #panel .fields-row { display: grid; grid-template-columns: minmax(0, 1fr) 58px 58px; gap: 6px; height: 90px; grid-auto-rows: 42px; align-items: stretch; }
+      #panel .field.grow { min-width: 0; grid-column: 1 / -1; }
+      #panel .field label { font-size: 0.75rem; line-height: 14px; }
+      #panel .field { gap: 0; }
+      #panel .field input[type=range] { height: 28px; margin: 0; }
+      #panel .field.pick { flex-direction: row; align-items: center; gap: 10px; }
+      #panel .field.pick > label { flex: 0 0 auto; font-size: 0.85rem; }
+      #panel .field.pick select { flex: 1; min-width: 0; height: 42px; padding: 0 10px; background: white; }
+      #panel .field.font { grid-area: 1 / 1; }
+      #panel .field.font > label { display: none; }
+      #panel .font-row { height: 42px; gap: 6px; }
+      #panel .font-row .font-random { width: 42px; padding: 0; }
+      #panel .font-dropdown-btn { height: 42px; padding: 0 10px; font-size: 1rem; background: white; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      #panel .checks { display: contents; }
+      #panel .checks label { position: relative; justify-content: center; border: 1px solid #c4c4c9; border-radius: 6px; background: #f1f1f4; font-size: 0.85rem; }
+      #panel .checks label:has(input:checked) { background: #dbe7ff; border-color: #2563eb; color: #1741a6; font-weight: 600; }
+      #panel .checks input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+      #panel .checks label { grid-row: 1; }
+      #panel .field.size { grid-area: 2 / 1; }
+      #panel #p_fitwidth { grid-area: 2 / 2 / auto / -1; }
+      #panel .actions-row { display: grid; grid-template-columns: repeat(4, minmax(0, 34fr)) repeat(2, minmax(0, 43fr)) minmax(0, 50fr) minmax(0, 43fr); gap: 5px; margin-top: 6px; }
+      #panel .actions-row .row { display: contents; }
+      #panel .actions-row button { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 42px; font-size: 1rem; line-height: 1.15; }
+      #panel .actions-row .word { display: none; }
+      .cap { display: block; font-size: 0.65rem; color: #555; }
+
+      /* Font, Icon and Templates come up over the controls and scroll inside
+         themselves, leaving the label in view above. */
+      #fontPicker, #iconPicker, #templatesPanel { grid-area: stage-start / 1 / panel-end / -1; z-index: 5; margin-top: 118px; padding: 0 8px 8px; overflow: hidden auto; overscroll-behavior: contain; border: 1px solid #c4c4c9; border-width: 1px 0 0; box-shadow: 0 -4px 14px rgba(0,0,0,0.12); transition: margin-top 0.25s ease; animation: sheet-up 0.2s ease; }
+      @keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } }
+      /* While searching, they rise to clear the keyboard. */
+      #fontPicker.raised, #iconPicker.raised, #templatesPanel.raised { margin-top: -52px; }
+      /* The box you type in and the ✕ stay put at the top; the rest scrolls. */
+      #fontPicker, #iconPicker { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; padding-top: 8px; }
+      #fontPicker > *, #iconPicker > * { flex: 1 0 100%; min-width: 0; margin: 0 !important; }
+      #fontPicker > input, #iconPicker > input, #fontPicker > .dropdown-close, #iconPicker > .dropdown-close, .sheet-top { position: sticky; top: 0; right: auto; z-index: 2; height: 42px; box-shadow: 0 0 0 8px #fafcff; }
+      #fontPicker > input, #iconPicker > input { order: -2; flex: 1 1 0; }
+      #fontPicker > .dropdown-close, #iconPicker > .dropdown-close { order: -1; }
+      #fontPicker > .dropdown-close, #iconPicker > .dropdown-close, #templatesPanel .sheet-top .dropdown-close { flex: 0 0 42px; padding: 0; font-size: 1.1rem; }
+      #iconStarter { order: 1; } #iconResults { order: 2; } #iconCredit { order: 3; }
+      #templatesPanel { padding-top: 8px; }
+      .sheet-top { display: flex; gap: 6px; background: #fafcff; }
+      .sheet-top button { height: 42px; padding: 0 14px !important; font-size: 0.95rem; }
+      .sheet-top .dropdown-close { padding: 0 !important; }
+      .phone-only { display: block; }
+      #templatesPanel .dropdown-panel-header { display: none; }
+      .dropdown-panel input[type=text] { min-width: 0; box-sizing: border-box; height: 42px; padding: 0 10px; border: 1px solid #9a9aa2; border-radius: 6px; -webkit-appearance: none; appearance: none; }
+      /* Chips stay on one line each and slide sideways. */
+      #iconSets.chip-row, #iconCategories .chip-row, #fontCategories .chip-row { flex-wrap: nowrap; margin: 0; overflow-x: auto; scrollbar-width: none; }
+      .chip-row::-webkit-scrollbar { display: none; }
+      #iconPicker .chip, .chip { flex: 0 0 auto; height: 36px; padding: 0 12px; }
+      .chip.active, #iconPicker .chip.active { background: #2563eb; }
+      .font-chip { min-height: 40px; box-sizing: border-box; }
+      #iconStarter, #iconResults { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 6px; }
+      #iconStarter { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+      #iconPicker #iconStarter button, #iconPicker #iconResults button { display: grid; place-items: center; height: 48px; margin: 0; padding: 0; background: white; }
+      #iconPicker #iconStarter button { height: 40px; font-size: 1.3rem; }
+      #iconResults .hint { grid-column: 1 / -1; }
+      .template-row button { height: 42px; min-width: 76px; padding: 0; font-size: 0.95rem; }
+
+      /* The list of installed fonts takes the same place as those three. */
+      .font-dropdown-list { position: fixed; z-index: 6; top: calc(env(safe-area-inset-top) + 216px); bottom: calc(env(safe-area-inset-bottom) + 52px); max-height: none; border-width: 1px 0 0; border-radius: 0; box-shadow: 0 -4px 14px rgba(0,0,0,0.12); overscroll-behavior: contain; transition: top 0.25s ease; }
+      .font-dropdown-list.raised { top: calc(env(safe-area-inset-top) + 46px); }
+      /* Room for the last fonts to jump up above the keyboard too. */
+      .font-dropdown-list.raised::after { content: ''; display: block; height: 100%; }
+    }
+
+    /* The first iPhone SE, or a newer one with Display Zoom on. */
+    @media (max-width: 350px) {
+      #panel .actions-row { gap: 4px; }
+      .cap { font-size: 0.54rem; }
+    }
+
+    /* Phone on its side: label and controls side by side. The width matters:
+       some phones shrink the page when the keyboard opens, which makes an
+       upright one look short. */
+    @media (max-height: 500px) and (min-width: 560px) and (pointer: coarse) {
+      body { grid-template-columns: 112px 112px minmax(0, 1fr) 160px 160px; grid-template-rows: 44px 50px minmax(0, 1fr) 46px; grid-template-areas: "history magic status templates print" "says says says says says" "stage stage stage panel panel" "tabs tabs tabs tabs tabs"; }
+      h1 { display: none; }
+      #templatesBtn, #magicFitBtn { margin: 0 4px; height: 38px; }
+      .toolbar button { flex-direction: row; gap: 5px; font-size: 0.8rem; }
+      #panel { border-left-width: 1px; overflow: hidden auto; }
+      #fontPicker, #iconPicker, #templatesPanel { grid-area: stage-start / panel-start / panel-end / panel-end; margin-top: -50px; }
+      #fontPicker.raised, #iconPicker.raised, #templatesPanel.raised { margin-top: -94px; }
+      .font-dropdown-list { left: auto; right: env(safe-area-inset-right); width: 320px; top: calc(env(safe-area-inset-top) + 44px); bottom: calc(env(safe-area-inset-bottom) + 46px); }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   </style>
 </head>
 <body>
   <h1><span class="title-emoji">🏷️</span><span id="titleWord">LabelSmith</span><span class="title-sub">— 62mm label designer</span></h1>
 
   <div class="toolbar">
-    <button id="addText">📝 Text</button>
-    <button id="addImageBtn">🖼️ Image</button>
+    <button id="addText"><span class="ico">📝</span> <span>Text</span></button>
+    <button id="addImageBtn"><span class="ico">🖼️</span> <span>Image</span></button>
     <input type="file" id="imageInput" accept="image/*" style="display:none">
-    <button id="addBorder">⬜ Border</button>
-    <button id="addLine">➖ Line</button>
-    <button id="addDate">📅 Date</button>
-    <button id="addIconBtn">⭐ Icon</button>
-    <button id="addFontBtn">🔤 Font</button>
+    <button id="addBorder"><span class="ico">⬜</span> <span>Border</span></button>
+    <button id="addLine"><span class="ico">➖</span> <span>Line</span></button>
+    <button id="addDate"><span class="ico">📅</span> <span>Date</span></button>
+    <button id="addIconBtn"><span class="ico">⭐</span> <span>Icon</span></button>
+    <button id="addFontBtn"><span class="ico">🔤</span> <span>Font</span></button>
+  </div>
+  <!-- Phone only: where the selected text is typed (see "typing on a phone"),
+       or a selected date is picked. -->
+  <div id="says">
+    <textarea id="sayText" rows="1" aria-label="What the text says" placeholder="Text" disabled></textarea>
+    <button type="button" id="sayBtn" disabled>✏️ Edit</button>
+    <div id="sayDate"></div>
   </div>
   <!-- Single shared panel slot: exactly one of these is visible at a time,
        whichever is currently relevant — a selected element's properties, or
@@ -168,9 +347,10 @@
   <div id="panel" class="dropdown-panel disabled"><div class="empty">Nothing selected</div></div>
   <div id="templatesPanel" class="dropdown-panel" style="display:none;">
     <div class="dropdown-panel-header"><h3>Templates</h3><button type="button" class="dropdown-close" data-target="templatesPanel">✕</button></div>
-    <div class="row" style="margin-top:0;">
+    <div class="row sheet-top" style="margin-top:0;">
       <input type="text" id="templateName" placeholder="Template name (e.g. Coffee)" style="flex:1;">
       <button type="button" id="templateSaveBtn" style="width:auto; margin-top:0; padding:6px 14px;">Save</button>
+      <button type="button" class="dropdown-close phone-only" data-target="templatesPanel" aria-label="Close">✕</button>
     </div>
     <div id="templateList" style="margin-top:10px;"></div>
   </div>
@@ -191,7 +371,7 @@
   </div>
 
   <div class="layout">
-    <div id="stage-wrap"><div id="stage-container"></div></div>
+    <div id="stage-wrap"><div id="paper"><div id="stage-container"></div></div></div>
     <div class="actions actions-left">
       <div class="history-row">
         <button id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button>
@@ -225,6 +405,18 @@ const MARGIN_TOP = 4, MARGIN_BOTTOM = 4, MARGIN_LEFT = 6, MARGIN_RIGHT = 6;
 // should never be padding out a label that's shorter than it.
 const MIN_HEIGHT = 40;
 
+// The phone layout (see the CSS media query, which this must match).
+const PHONE_QUERY = matchMedia('(max-width: 700px), (max-height: 500px) and (pointer: coarse)');
+const onPhone = () => PHONE_QUERY.matches;
+
+// The canvas reaches past the label by this much (label px) so the handles of
+// something at the label's edge can be seen and grabbed. The stage is shifted
+// by the same amount, so every position in this file is still measured from
+// the label's own corner. Whole numbers, or the print would be resampled.
+let bleed = { x: 24, top: 24, bottom: 24 };
+let labelHeight = MIN_HEIGHT; // the label's own length, without the bleed
+let viewScale = 1;            // screen px per label px
+
 const stage = new Konva.Stage({ container: 'stage-container', width: LABEL_WIDTH, height: MIN_HEIGHT });
 const layer = new Konva.Layer();
 stage.add(layer);
@@ -242,17 +434,20 @@ transformer.boundBoxFunc((oldBox, newBox) => {
   guideLayer.destroyChildren();
   if (!node || newBox.rotation !== 0) { guideLayer.batchDraw(); return newBox; }
 
-  const stops = getGuideStops(node);
+  // The Transformer works in canvas positions; snap stops are label ones.
+  const all = getGuideStops(node);
+  const stops = { vertical: all.vertical.map(s => s + bleed.x), horizontal: all.horizontal.map(s => s + bleed.top) };
+  const guide = (o, s) => drawGuide(o, s - (o === 'V' ? bleed.x : bleed.top));
   const left = newBox.x, right = newBox.x + newBox.width;
   const top = newBox.y, bottom = newBox.y + newBox.height;
 
   for (const s of stops.vertical) {
-    if (Math.abs(left - s) < SNAP_THRESHOLD) { newBox.width += newBox.x - s; newBox.x = s; drawGuide('V', s); break; }
-    if (Math.abs(right - s) < SNAP_THRESHOLD) { newBox.width = s - newBox.x; drawGuide('V', s); break; }
+    if (Math.abs(left - s) < SNAP_THRESHOLD) { newBox.width += newBox.x - s; newBox.x = s; guide('V', s); break; }
+    if (Math.abs(right - s) < SNAP_THRESHOLD) { newBox.width = s - newBox.x; guide('V', s); break; }
   }
   for (const s of stops.horizontal) {
-    if (Math.abs(top - s) < SNAP_THRESHOLD) { newBox.height += newBox.y - s; newBox.y = s; drawGuide('H', s); break; }
-    if (Math.abs(bottom - s) < SNAP_THRESHOLD) { newBox.height = s - newBox.y; drawGuide('H', s); break; }
+    if (Math.abs(top - s) < SNAP_THRESHOLD) { newBox.height += newBox.y - s; newBox.y = s; guide('H', s); break; }
+    if (Math.abs(bottom - s) < SNAP_THRESHOLD) { newBox.height = s - newBox.y; guide('H', s); break; }
   }
   guideLayer.batchDraw();
 
@@ -270,6 +465,7 @@ let elements = [];   // all Konva nodes the user placed
 let selected = null; // currently selected node
 
 // Undo/redo state — see the "undo / redo" section.
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 const HISTORY_LIMIT = 100;
 let historyStack = [];
 let historyIndex = -1;
@@ -284,8 +480,10 @@ const DROPDOWN_TABS = { fontPicker: 'addFontBtn', iconPicker: 'addIconBtn' };
 // ---------- selection ----------
 
 function select(node, keepDropdownOpen) {
+  if (typingNode && node !== typingNode) stopTyping();
   selected = node;
   transformer.nodes(node ? [node] : []);
+  fitToTouch();
   layer.draw();
   const panel = document.getElementById('panel');
   if (node) {
@@ -297,13 +495,115 @@ function select(node, keepDropdownOpen) {
     // blank "Nothing selected" panel and back is jarring while dragging
     // elements near each other, since selection blips through null.
     panel.classList.add('disabled');
+    closeFontList();
+    syncSays();
   }
 }
 
+// The browser may take the focus away (ending the typing) before a tap gets as
+// far as its own handler, so note how things stood when the finger came down.
+let wasTyping = false;
+document.addEventListener('pointerdown', () => { wasTyping = !!typingNode; }, true);
+
+let lastTap = 0;
 stage.on('click tap', (e) => {
-  if (e.target === stage) { select(null); return; }
-  if (elements.includes(e.target)) select(e.target);
+  // A touch the browser was left to handle (see fitToTouch) is followed by a
+  // made-up mouse click; it's the same tap, not a second one.
+  if (e.type === 'tap') lastTap = Date.now();
+  else if (Date.now() - lastTap < 700) return;
+
+  let node = elements.includes(e.target) ? e.target : null;
+  if (!node && e.target !== stage) return; // a handle
+  if (!node && onPhone()) node = nearestElement();
+  if (!node && wasTyping) { stopTyping(); return; } // ends the typing, keeps the selection
+  if (node && node === typingNode) return;
+  // On a phone, tap once to select and again to type.
+  if (node && node === selected && onPhone()) editText(node);
+  else select(node);
 });
+
+// The same for the grey space round the label, which isn't part of the canvas.
+document.getElementById('stage-wrap').addEventListener('click', (e) => {
+  if (e.target.id !== 'stage-wrap' || !onPhone()) return;
+  if (wasTyping) stopTyping();
+  else select(null);
+});
+
+// A finger is wide and a line is thin: a tap that just misses something counts
+// as a tap on it. Borders are hollow, so what matters is how near their edge is.
+function nearestElement() {
+  const p = stage.getRelativePointerPosition();
+  let best = null, bestDistance = 14 / viewScale;
+  for (const el of elements) {
+    const b = el.getClientRect({ relativeTo: stage });
+    const dx = Math.max(b.x - p.x, 0, p.x - b.x - b.width), dy = Math.max(b.y - p.y, 0, p.y - b.y - b.height);
+    let distance = Math.hypot(dx, dy);
+    if (!distance && el.getAttr('elementType') === 'border') distance = Math.min(p.x - b.x, b.x + b.width - p.x, p.y - b.y, b.y + b.height - p.y);
+    if (distance < bestDistance) { best = el; bestDistance = distance; }
+  }
+  return best;
+}
+
+// Handles are drawn on the label, so on a phone, where the label is shown at
+// about half size, they'd be 5px across. Size them for the screen instead.
+const ALL_ANCHORS = ['top-left', 'top-center', 'top-right', 'middle-right', 'middle-left', 'bottom-left', 'bottom-center', 'bottom-right'];
+const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+
+function fitToTouch() {
+  const phone = onPhone(), px = 1 / viewScale; // px: one screen pixel, in label pixels
+  // How far a finger can wander and still be tapping, not dragging.
+  Konva.dragDistance = phone ? 6 * px : 3;
+
+  transformer.setAttrs({
+    anchorSize: phone ? 14 * px : 10,
+    anchorCornerRadius: phone ? 7 * px : 0,
+    anchorStrokeWidth: phone ? 1.5 * px : 1,
+    borderStrokeWidth: phone ? 1.5 * px : 1,
+    rotateAnchorOffset: phone ? 20 * px : 50,
+    rotateEnabled: !typingNode,
+  });
+  let anchors = ALL_ANCHORS;
+  if (typingNode) anchors = [];
+  else if (phone && selected) {
+    // Only as many as fit without covering the thing itself.
+    const type = selected.getAttr('elementType');
+    const b = selected.getClientRect({ relativeTo: stage, skipStroke: true });
+    if (type === 'text') anchors = CORNERS;
+    else if (type === 'line') anchors = b.width > b.height ? ['middle-left', 'middle-right'] : ['top-center', 'bottom-center'];
+    else anchors = [...CORNERS, ...(b.width > 70 * px ? ['top-center', 'bottom-center'] : []), ...(b.height > 70 * px ? ['middle-left', 'middle-right'] : [])];
+  }
+  transformer.enabledAnchors(anchors);
+  // Easier to grab than they look, but outwards: reaching inwards would leave
+  // nothing to tap on something small.
+  transformer.anchorStyleFunc(phone ? (anchor) => {
+    const name = anchor.name(), size = anchor.width(), out = 16 * px, inwards = 3 * px;
+    const l = name.includes('left') ? out : name.includes('right') ? inwards : 8 * px;
+    const r = name.includes('right') ? out : name.includes('left') ? inwards : 8 * px;
+    const t = name.includes('top') || name.includes('rotater') ? out : name.includes('bottom') ? inwards : 8 * px;
+    const b = name.includes('bottom') ? out : name.includes('top') || name.includes('rotater') ? inwards : 8 * px;
+    anchor.hitFunc((ctx, shape) => {
+      ctx.beginPath();
+      ctx.rect(-l, -t, size + l + r, size + t + b);
+      ctx.closePath();
+      ctx.fillStrokeShape(shape);
+    });
+  } : (anchor) => anchor.hitFunc(null));
+
+  // A label too long for the screen has to scroll, and the finger doing it
+  // will often land on something: only what's selected can then be dragged.
+  const wrap = document.getElementById('stage-wrap');
+  const scrolls = phone && wrap.scrollHeight > wrap.clientHeight + 1;
+  for (const el of elements) {
+    const type = el.getAttr('elementType');
+    const grab = !scrolls || el === selected;
+    el.draggable(grab);
+    el.preventDefault(grab);
+    // Lines and borders are thin, so thicken what a finger can grab once
+    // they're selected — but not a border so far that it covers what's inside.
+    if (type === 'line') el.hitStrokeWidth(phone && el === selected ? 32 * px : 24);
+    if (type === 'border') el.hitStrokeWidth(phone && el === selected ? Math.min(32 * px, 0.3 * Math.min(el.width(), el.height())) : 12);
+  }
+}
 
 document.addEventListener('keydown', (e) => {
   if ((e.key === 'Delete' || e.key === 'Backspace') && selected && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'INPUT') {
@@ -334,19 +634,27 @@ function recalcStageSize() {
     maxBottom = Math.max(maxBottom, box.y + box.height);
   }
   const bottomMargin = elements.length ? Math.max(MARGIN_BOTTOM, minTop) : MARGIN_BOTTOM;
-  stage.height(Math.max(maxBottom + bottomMargin, MIN_HEIGHT));
+  labelHeight = Math.max(maxBottom + bottomMargin, MIN_HEIGHT);
   scaleToViewport();
   layer.draw();
 }
 
 function scaleToViewport() {
-  const wrap = document.getElementById('stage-wrap');
-  const available = wrap.clientWidth - 24;
-  const scale = Math.min(1, available / LABEL_WIDTH);
-  document.getElementById('stage-container').style.transform = `scale(${scale})`;
-  wrap.style.height = (stage.height() * scale + 24) + 'px';
+  const paper = document.getElementById('paper');
+  const container = document.getElementById('stage-container');
+  viewScale = Math.min(1, paper.clientWidth / LABEL_WIDTH) || 1;
+  const px = 1 / viewScale;
+  // On a phone the bleed is the grey space round the label (see #stage-wrap).
+  bleed = onPhone() ? { x: Math.round(16 * px), top: Math.round(28 * px), bottom: Math.round(16 * px) } : { x: 24, top: 24, bottom: 24 };
+  stage.position({ x: bleed.x, y: bleed.top });
+  stage.size({ width: LABEL_WIDTH + 2 * bleed.x, height: labelHeight + bleed.top + bleed.bottom });
+  paper.style.height = labelHeight * viewScale + 'px';
+  Object.assign(container.style, { left: -bleed.x * viewScale + 'px', top: -bleed.top * viewScale + 'px', transform: `scale(${viewScale})` });
+  fitToTouch();
 }
 window.addEventListener('resize', scaleToViewport);
+// Turning the phone, or resizing a window past the phone size.
+PHONE_QUERY.addEventListener('change', () => { stopTyping(); renderPanel(); scaleToViewport(); layer.draw(); });
 
 // ---------- element registration (common wiring for every element type) ----------
 
@@ -463,6 +771,7 @@ function clampToPanel(node) {
 function registerElement(node, type, keepDropdownOpen) {
   node.setAttr('elementType', type);
   node.draggable(true);
+  node.on('dragstart', (e) => { if (copyKey(e.evt)) leaveCopyBehind(node); });
   node.on('dragmove', () => { snapOnDragMove(node); clampToPanel(node); });
   node.on('dragend', () => { clearGuides(); recalcStageSize(); scheduleHistoryCommit(); });
   if (type === 'text') {
@@ -504,7 +813,6 @@ function registerElement(node, type, keepDropdownOpen) {
     recalcStageSize();
     scheduleHistoryCommit();
   });
-  node.on('click tap', () => select(node));
   elements.push(node);
   layer.add(node);
   transformer.moveToTop();
@@ -570,6 +878,14 @@ class InkText extends Konva.Text {
   }
   getWidth() { return this.ink ? this.ink.width : 0; }
   getHeight() { return this.ink ? this.ink.height : 0; }
+  // On a phone, give small selected text something finger-sized to hold.
+  _hitFunc(context) {
+    const pad = this === selected && onPhone() ? Math.max(0, (36 / viewScale - this.getHeight()) / 2) : 0;
+    context.beginPath();
+    context.rect(0, -pad, this.getWidth(), this.getHeight() + 2 * pad);
+    context.closePath();
+    context.fillStrokeShape(this);
+  }
   _sceneFunc(context) {
     context.setAttr('font', this._getContextFont());
     context.setAttr('textBaseline', 'alphabetic');
@@ -633,10 +949,12 @@ function fitTextToWidth(node) {
   recalcStageSize();
 }
 
+const NEW_TEXT = 'New text';
+
 function addText() {
   const node = new InkText({
     x: MARGIN_LEFT, y: MARGIN_TOP,
-    text: 'New text',
+    text: NEW_TEXT,
     fontSize: 50,
     fontFamily: randomInstalledFont(),
     fontStyle: 'normal',
@@ -644,11 +962,111 @@ function addText() {
     align: 'center',
   });
   node.on('dblclick dbltap', () => editText(node));
+  if (onPhone()) putClear(node);
   registerElement(node, 'text');
   return node;
 }
 
+// ---------- typing on a phone ----------
+// Not on the label itself, as on a computer: at half size the text is often
+// under 16px, which makes iOS zoom the page, and the keyboard pushes it about.
+// Instead there's one text field in a fixed place at the top, above where the
+// keyboard reaches, and the label changes as you type.
+//
+// iOS only shows the keyboard if the field is focused during the tap itself,
+// so nothing between the tap and focus() may wait for anything.
+let typingNode = null; // the text element being typed into
+const sayText = document.getElementById('sayText');
+const sayBtn = document.getElementById('sayBtn');
+
+const isTypable = (node) => !!node && node.getAttr('elementType') === 'text' && !node.getAttr('isDateField');
+
+// Make the field show the selected text. Called whenever the panel is drawn.
+function syncSays() {
+  const date = !!selected && !!selected.getAttr('isDateField');
+  document.getElementById('says').classList.toggle('is-date', date);
+  sayText.disabled = sayBtn.disabled = !isTypable(selected);
+  if (typingNode) return; // it's theirs while they're typing
+  const text = isTypable(selected) ? selected.text() : '';
+  // The starting text is only a hint, so typing replaces it.
+  sayText.value = text === NEW_TEXT ? '' : text;
+  sayText.placeholder = text === NEW_TEXT ? NEW_TEXT : 'Text';
+  sayText.classList.toggle('lines', sayText.value.includes('\n'));
+}
+
+function startTyping(node) {
+  if (selected !== node) select(node);
+  showTopPanel('panel');
+  sayText.focus({ preventScroll: true });
+  sayText.setSelectionRange(sayText.value.length, sayText.value.length);
+}
+
+function stopTyping() { sayText.blur(); }
+
+// Focus can also come straight from a tap on the field.
+sayText.addEventListener('focus', () => {
+  if (!isTypable(selected)) return;
+  typingNode = selected;
+  showTopPanel('panel');
+  document.body.classList.add('typing');
+  sayBtn.textContent = 'Done';
+  fitToTouch();
+  layer.draw();
+  keepTypingInView();
+});
+
+sayText.addEventListener('input', () => {
+  if (!typingNode) return;
+  sayText.classList.toggle('lines', sayText.value.includes('\n'));
+  refitText(typingNode, () => typingNode.text(sayText.value));
+  keepTypingInView();
+});
+
+sayText.addEventListener('blur', () => {
+  const node = typingNode;
+  typingNode = null;
+  document.body.classList.remove('typing');
+  sayBtn.textContent = '✏️ Edit';
+  document.getElementById('stage-wrap').style.paddingBottom = '';
+  window.scrollTo(0, 0); // iOS can leave the page shifted once the keyboard goes
+  if (!node || !elements.includes(node)) return;
+  // Text cleared to nothing would be left on the label, invisible.
+  if (!node.text().trim()) {
+    if (selected === node) deleteSelected();
+    commitHistory();
+    return;
+  }
+  commitHistory();
+  syncSays();
+  fitToTouch();
+  layer.draw();
+});
+
+sayBtn.addEventListener('click', () => {
+  if (wasTyping) stopTyping();
+  else if (isTypable(selected)) startTyping(selected);
+});
+
+// Only a label too long for the space above the keyboard needs this.
+function keepTypingInView() {
+  if (!typingNode || !window.visualViewport) return;
+  const wrap = document.getElementById('stage-wrap');
+  const area = wrap.getBoundingClientRect();
+  const paperTop = document.getElementById('paper').getBoundingClientRect().top;
+  const box = typingNode.getClientRect({ relativeTo: stage });
+  const visibleBottom = Math.min(area.bottom, visualViewport.offsetTop + visualViewport.height);
+  wrap.style.paddingBottom = area.bottom - visibleBottom + 16 + 'px';
+  const top = paperTop + box.y * viewScale, bottom = top + box.height * viewScale;
+  if (bottom > visibleBottom - 8) wrap.scrollTop += Math.min(bottom - visibleBottom + 8, top - area.top - 8);
+  else if (top < area.top + 8) wrap.scrollTop -= area.top + 8 - top;
+}
+if (window.visualViewport) visualViewport.addEventListener('resize', keepTypingInView);
+
 function editText(node) {
+  if (onPhone()) {
+    if (isTypable(node)) startTyping(node);
+    return;
+  }
   transformer.nodes([]);
   node.hide();
   layer.draw();
@@ -695,12 +1113,12 @@ function editText(node) {
   const firstLineX = node.ink.lines.length ? node.ink.lines[0].x : 0;
   function reposition() {
     const rect = stage.container().getBoundingClientRect();
-    const scale = stage.scaleX() || (parseFloat(document.getElementById('stage-container').style.transform.replace(/[^0-9.]/g, '')) || 1);
+    const scale = viewScale;
     minWidth = Math.max(120, node.width() * scale);
     Object.assign(area.style, {
       // -1: the textarea's border
-      top: (rect.top + window.scrollY + (node.y() + node.ink.baseline - cssBaseline) * scale - 1) + 'px',
-      left: (rect.left + window.scrollX + (node.x() + firstLineX) * scale - 1) + 'px',
+      top: (rect.top + window.scrollY + (bleed.top + node.y() + node.ink.baseline - cssBaseline) * scale - 1) + 'px',
+      left: (rect.left + window.scrollX + (bleed.x + node.x() + firstLineX) * scale - 1) + 'px',
       fontSize: (node.fontSize() * scale) + 'px',
       fontFamily: node.fontFamily(),
       fontWeight: node.fontStyle().includes('bold') ? 'bold' : 'normal',
@@ -719,7 +1137,10 @@ function editText(node) {
   window.addEventListener('scroll', reposition);
   window.addEventListener('resize', reposition);
 
+  let finished = false; // removing the box also blurs it, which would finish twice
   function finish() {
+    if (finished) return;
+    finished = true;
     vv && vv.removeEventListener('resize', reposition);
     vv && vv.removeEventListener('scroll', reposition);
     window.removeEventListener('scroll', reposition);
@@ -753,6 +1174,7 @@ function addImageFromFile(file) {
       node.setAttr('originalSrc', reader.result);
       node.setAttr('imageMode', 'grayscale');
       node.setAttr('threshold', 128);
+      if (onPhone()) putClear(node);
       registerElement(node, 'image');
     };
     imgObj.src = reader.result;
@@ -839,6 +1261,7 @@ function addDateField() {
   node.setAttr('isDateField', true);
   node.setAttr('dateValue', today);
   node.setAttr('dateFormat', 'dmy_slash');
+  if (onPhone()) putClear(node);
   registerElement(node, 'text');
 }
 
@@ -862,6 +1285,7 @@ function insertIcon(glyph) {
     fill: 'black',
     align: 'center',
   });
+  if (onPhone()) putClear(node);
   registerElement(node, 'text', true);
   // Deliberately NOT closing the picker (keepDropdownOpen) — inserting
   // several icons in a row shouldn't mean reopening it each time, and
@@ -890,6 +1314,7 @@ function insertIconImage(svgUrl) {
       node.setAttr('originalSrc', png.src);
       node.setAttr('imageMode', 'grayscale');
       node.setAttr('threshold', 128);
+      if (onPhone()) putClear(node);
       registerElement(node, 'image', true);
       // Left open, same reasoning as insertIcon() — closed via its own ✕.
     };
@@ -1138,7 +1563,7 @@ async function renderFontCategoryChips() {
 const TOP_PANEL_IDS = ['panel', 'fontPicker', 'iconPicker', 'templatesPanel'];
 
 function showTopPanel(id) {
-  TOP_PANEL_IDS.forEach(pid => { document.getElementById(pid).style.display = pid === id ? 'block' : 'none'; });
+  TOP_PANEL_IDS.forEach(pid => { document.getElementById(pid).style.display = pid === id ? '' : 'none'; });
   updateActiveTab();
 }
 
@@ -1150,6 +1575,7 @@ function updateActiveTab() {
 }
 
 function toggleDropdown(id, onOpen) {
+  stopTyping();
   const el = document.getElementById(id);
   const opening = el.style.display === 'none';
   if (opening) {
@@ -1162,6 +1588,33 @@ function toggleDropdown(id, onOpen) {
 
 document.querySelectorAll('.dropdown-close').forEach(btn => {
   btn.addEventListener('click', () => showTopPanel('panel'));
+});
+
+// The boxes in these panels sit low on a phone's screen. Left to itself, iOS
+// scrolls the whole page to bring a tapped one up, on top of the panel rising
+// to clear the keyboard, and between them the box ends up off the top. So take
+// the tap over and focus the box without the scrolling.
+let touchStart = null;
+document.addEventListener('touchstart', (e) => { touchStart = e.touches[0]; }, { passive: true });
+document.addEventListener('touchend', (e) => {
+  const box = e.target, end = e.changedTouches[0];
+  if (!onPhone() || !box.matches('.dropdown-panel input[type=text]') || document.activeElement === box) return;
+  if (!touchStart || Math.hypot(end.clientX - touchStart.clientX, end.clientY - touchStart.clientY) > 10) return; // a swipe
+  e.preventDefault();
+  box.focus({ preventScroll: true });
+}, { passive: false });
+
+// A panel is raised while its box is being typed in. Tapping something in it
+// takes the focus from the box before the tap itself counts, so it waits a
+// moment before coming down, or the tap would land on whatever moved there.
+// (The list of fonts stays up until it's closed: see closeFontList.)
+document.addEventListener('focusin', (e) => {
+  if (!e.target.matches('.dropdown-panel input[type=text]')) return;
+  (e.target.closest('.font-dropdown-list') || e.target.closest('.dropdown-panel')).classList.add('raised');
+});
+document.addEventListener('focusout', (e) => {
+  const panel = e.target.closest('.dropdown-panel');
+  if (panel) setTimeout(() => { if (!panel.contains(document.activeElement)) panel.classList.remove('raised'); }, 400);
 });
 
 document.getElementById('addFontBtn').onclick = () => toggleDropdown('fontPicker', renderFontCategoryChips);
@@ -1205,8 +1658,9 @@ function addBorder() {
   const node = new Konva.Rect({
     x: MARGIN_LEFT, y: MARGIN_TOP,
     width: Math.max(40, LABEL_WIDTH - MARGIN_LEFT - MARGIN_RIGHT),
-    height: Math.max(40, stage.height() - MARGIN_TOP - MARGIN_BOTTOM),
-    stroke: 'black', strokeWidth: 2, fill: null,
+    height: Math.max(40, labelHeight - MARGIN_TOP - MARGIN_BOTTOM),
+    stroke: 'black', strokeWidth: 2,
+    fillEnabled: false, // hollow to clicks too, or you couldn't pick what's inside it
   });
   applyBorderStyle(node, 'solid');
   registerElement(node, 'border');
@@ -1219,6 +1673,7 @@ function addLine() {
     stroke: 'black', strokeWidth: 2, hitStrokeWidth: 24,
   });
   applyBorderStyle(node, 'solid');
+  if (onPhone()) putClear(node);
   registerElement(node, 'line');
 }
 
@@ -1365,29 +1820,75 @@ function fontDropdownHtml(currentFamily) {
     <div class="font-row">
       <div class="font-dropdown" id="p_fontfamily_wrap">
         <button type="button" class="font-dropdown-btn" id="p_fontfamily_btn" style="font-family:'${currentFamily}';">${currentFamily}</button>
-        <div class="font-dropdown-list" id="p_fontfamily_list">${items}</div>
+        <div class="font-dropdown-list" id="p_fontfamily_list">
+          <div class="font-dropdown-find"><input type="text" id="p_fontfind" placeholder="Type a font name" aria-label="Type a font name" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></div>
+          ${items}
+        </div>
       </div>
       <button type="button" class="font-random" id="p_fontrandom" title="Random font" aria-label="Random font">🎲</button>
     </div>`;
 }
 
+function closeFontList() {
+  const list = document.getElementById('p_fontfamily_list');
+  if (!list || !list.classList.contains('open')) return;
+  list.classList.remove('open', 'raised');
+  if (list.contains(document.activeElement)) document.activeElement.blur();
+}
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#p_fontfamily_wrap')) closeFontList(); });
+
 function wireFontDropdown(onSelect) {
   const btn = document.getElementById('p_fontfamily_btn');
   const list = document.getElementById('p_fontfamily_list');
-  btn.addEventListener('click', (e) => { e.stopPropagation(); list.classList.toggle('open'); });
-  list.querySelectorAll('.font-dropdown-item').forEach(item => {
-    item.addEventListener('click', () => {
-      const family = item.dataset.family;
-      btn.textContent = family;
-      btn.style.fontFamily = `'${family}'`;
-      list.classList.remove('open');
-      onSelect(family);
-    });
+  const find = document.getElementById('p_fontfind');
+  const items = [...list.querySelectorAll('.font-dropdown-item')];
+  let found = null;
+
+  // Bring a font to the top of the list, just under the box.
+  const jumpTo = (item) => {
+    if (found) found.classList.remove('found');
+    found = item;
+    if (!item) return;
+    item.classList.add('found');
+    list.scrollTop = item.offsetTop - find.parentElement.offsetHeight;
+  };
+  const pick = (item) => {
+    const family = item.dataset.family;
+    btn.textContent = family;
+    btn.style.fontFamily = `'${family}'`;
+    items.forEach(i => i.classList.toggle('selected', i === item));
+    closeFontList();
+    onSelect(family);
+  };
+
+  btn.addEventListener('click', () => {
+    if (list.classList.contains('open')) { closeFontList(); return; }
+    list.classList.add('open');
+    find.value = '';
+    jumpTo(null);
+    const current = list.querySelector('.selected');
+    if (current) list.scrollTop = current.offsetTop - find.parentElement.offsetHeight;
+    // Ready to type straight away — but on a phone that would bring up the
+    // keyboard over the list, so there it waits for a tap.
+    if (!onPhone()) find.focus({ preventScroll: true });
   });
-  document.addEventListener('click', () => list.classList.remove('open'), { once: true });
-  document.getElementById('p_fontrandom').addEventListener('click', (e) => {
-    e.stopPropagation();
-    list.classList.remove('open');
+  // The start of a name beats the start of a later word, which beats anywhere.
+  find.addEventListener('input', () => {
+    const q = find.value.trim().toLowerCase();
+    const name = (i) => i.dataset.family.toLowerCase();
+    jumpTo(!q ? null : items.find(i => name(i).startsWith(q)) || items.find(i => name(i).includes(' ' + q)) || items.find(i => name(i).includes(q)));
+  });
+  find.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); if (found) pick(found); }
+    else if (e.key === 'Escape') { closeFontList(); btn.focus(); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const from = items.indexOf(found || list.querySelector('.selected'));
+      jumpTo(items[Math.min(items.length - 1, Math.max(0, from + (e.key === 'ArrowDown' ? 1 : -1)))]);
+    }
+  });
+  items.forEach(item => item.addEventListener('click', () => pick(item)));
+  document.getElementById('p_fontrandom').addEventListener('click', () => {
     const family = randomInstalledFont(btn.textContent);
     btn.textContent = family;
     btn.style.fontFamily = `'${family}'`;
@@ -1398,19 +1899,25 @@ function wireFontDropdown(onSelect) {
 
 function renderPanel() {
   const panel = document.getElementById('panel');
-  if (!selected) { panel.innerHTML = '<div class="empty">Nothing selected</div>'; panelTab = null; updateActiveTab(); return; }
+  if (!selected) { panel.innerHTML = '<div class="empty">Nothing selected</div>'; panelTab = null; updateActiveTab(); syncSays(); return; }
 
   const type = selected.getAttr('elementType');
   const isDateField = type === 'text' && selected.getAttr('isDateField');
   panelTab = isDateField ? 'addDate' : { text: 'addText', image: 'addImageBtn', border: 'addBorder', line: 'addLine' }[type];
   updateActiveTab();
-  let html = '';
+  let html = '', dateHtml = '';
 
   if (isDateField) {
     const fmtOptions = Object.keys(DATE_FORMAT_LABELS)
       .map(k => `<option value="${k}" ${selected.getAttr('dateFormat') === k ? 'selected' : ''}>${DATE_FORMAT_LABELS[k]}</option>`)
       .join('');
-    html += `
+    // On a phone, a date is picked in the same place text is typed.
+    if (onPhone()) dateHtml = `
+      <button id="p_dateminus" type="button" aria-label="One day earlier">−1</button>
+      <input type="date" id="p_datevalue" aria-label="Date" value="${selected.getAttr('dateValue')}">
+      <button id="p_dateplus" type="button" aria-label="One day later">+1</button>
+      <select id="p_dateformat" aria-label="Format">${fmtOptions}</select>`;
+    else html += `
       <div class="fields-row">
         <div class="field"><label>Date</label><input type="date" id="p_datevalue" value="${selected.getAttr('dateValue')}"></div>
         <div class="row">
@@ -1427,8 +1934,8 @@ function renderPanel() {
     const size = Math.round(selected.fontSize());
     html += `
       <div class="fields-row">
-        <div class="field grow"><label>Font family</label>${fontDropdownHtml(selected.fontFamily())}</div>
-        <div class="field grow">
+        <div class="field grow font"><label>Font family</label>${fontDropdownHtml(selected.fontFamily())}</div>
+        <div class="field grow size">
           <label>Font size — <span id="p_fontsize_val">${size}</span>px</label>
           <input type="range" id="p_fontsize" value="${size}" min="10" max="${Math.max(300, size)}">
         </div>
@@ -1436,7 +1943,7 @@ function renderPanel() {
           <label><input type="checkbox" id="p_bold" ${isBold ? 'checked' : ''}> Bold</label>
           <label><input type="checkbox" id="p_italic" ${isItalic ? 'checked' : ''}> Italic</label>
         </div>
-        <button type="button" id="p_fitwidth" title="Make the text as large as fits across the label">↔ Fit to width</button>
+        <button type="button" id="p_fitwidth" title="Make the text as large as fits across the label">↔︎ Fit to width</button>
       </div>`;
   }
 
@@ -1448,7 +1955,7 @@ function renderPanel() {
     html += `
       <div class="fields-row">
         <div class="field grow"><label>Line width — <span id="p_strokewidth_val">${width}</span>px</label><input type="range" id="p_strokewidth" value="${width}" min="1" max="20"></div>
-        <div class="field grow"><label>Style</label><select id="p_borderstyle">${styleOptions}</select></div>
+        <div class="field grow pick"><label>Style</label><select id="p_borderstyle">${styleOptions}</select></div>
       </div>`;
   }
 
@@ -1456,7 +1963,7 @@ function renderPanel() {
     const mode = selected.getAttr('imageMode') || 'grayscale';
     html += `
       <div class="fields-row">
-        <div class="field grow">
+        <div class="field grow pick">
           <label>Mode</label>
           <select id="p_imgmode">
             <option value="grayscale" ${mode === 'grayscale' ? 'selected' : ''}>Grayscale (dithered)</option>
@@ -1473,18 +1980,21 @@ function renderPanel() {
   html += `
     <div class="actions-row">
       <div class="row">
-        <button type="button" id="p_toFront" title="Bring to front">⤒</button>
-        <button type="button" id="p_forward" title="Bring forward">▲</button>
-        <button type="button" id="p_backward" title="Send backward">▼</button>
-        <button type="button" id="p_toBack" title="Send to back">⤓</button>
+        <button type="button" id="p_toFront" title="Bring to front">⤒<span class="cap">Front</span></button>
+        <button type="button" id="p_forward" title="Bring forward">▲︎<span class="cap">Up</span></button>
+        <button type="button" id="p_backward" title="Send backward">▼︎<span class="cap">Down</span></button>
+        <button type="button" id="p_toBack" title="Send to back">⤓<span class="cap">Back</span></button>
       </div>
       <div class="row">
-        <button type="button" id="p_centreH" title="Centre across the label">↔ Centre</button>
-        <button type="button" id="p_centreV" title="Centre down the label">↕ Centre</button>
+        <button type="button" id="p_centreH" title="Centre across the label">↔︎ <span class="word">Centre</span><span class="cap">Centre</span></button>
+        <button type="button" id="p_centreV" title="Centre down the label">↕︎ <span class="word">Centre</span><span class="cap">Centre</span></button>
       </div>
-      <button id="p_delete">Delete</button>
+      <button type="button" id="p_duplicate" title="Duplicate (${IS_MAC ? '⌘D, or hold ⌥ and drag' : 'Ctrl+D, or hold Alt and drag'})">⧉ <span class="word">Duplicate</span><span class="cap">Duplicate</span></button>
+      <button type="button" id="p_delete"><span class="cap" aria-hidden="true">✕</span><span class="word">Delete</span><span class="cap">Delete</span></button>
     </div>`;
   panel.innerHTML = html;
+  document.getElementById('sayDate').innerHTML = dateHtml;
+  syncSays();
 
   document.getElementById('p_toFront').addEventListener('click', () => { selected.moveToTop(); transformer.moveToTop(); layer.draw(); });
   document.getElementById('p_forward').addEventListener('click', () => { selected.moveUp(); transformer.moveToTop(); layer.draw(); });
@@ -1562,12 +2072,13 @@ function renderPanel() {
     });
   }
 
+  document.getElementById('p_duplicate').addEventListener('click', duplicateSelected);
   document.getElementById('p_delete').addEventListener('click', deleteSelected);
 }
 
 // ---------- toolbar wiring ----------
 
-document.getElementById('addText').onclick = addText;
+document.getElementById('addText').onclick = () => { stopTyping(); const node = addText(); if (onPhone()) startTyping(node); };
 document.getElementById('addBorder').onclick = addBorder;
 document.getElementById('addLine').onclick = addLine;
 document.getElementById('addDate').onclick = addDateField;
@@ -1582,6 +2093,58 @@ const iconStarter = document.getElementById('iconStarter');
 iconStarter.innerHTML = STARTER_ICONS.map(g => `<button type="button">${g}</button>`).join('');
 [...iconStarter.children].forEach((btn, i) => btn.onclick = () => insertIcon(STARTER_ICONS[i]));
 document.getElementById('addIconBtn').onclick = () => toggleDropdown('iconPicker', renderIconPicker);
+
+// ---------- duplicate, copy and paste ----------
+// The usual ways: the Duplicate button, Cmd/Ctrl+D, Cmd/Ctrl+C then V, or
+// holding Option/Alt while dragging (Ctrl too, except on a Mac, where a
+// Ctrl-click is a right-click). Works on anything on the label, not just text.
+let copied = null; // a serialized element
+
+function duplicateSelected() {
+  if (selected) pasteElement(serializeElement(selected));
+}
+
+function pasteElement(desc) {
+  deserializeElement(desc, true); // selects it
+  putClear(elements[elements.length - 1]);
+  recalcStageSize();
+}
+
+// Move something down to the first place it doesn't sit on top of anything.
+// Borders don't count: things are meant to be inside them.
+const CLEAR_GAP = 12;
+function putClear(node) {
+  const type = node.getAttr('elementType');
+  const others = elements.filter(el => el !== node && (type === 'border' || el.getAttr('elementType') !== 'border'));
+  for (let i = 0; i <= others.length; i++) {
+    const b = node.getClientRect({ relativeTo: stage });
+    const under = others.map(el => el.getClientRect({ relativeTo: stage })).filter(o =>
+      o.x < b.x + b.width && b.x < o.x + o.width && o.y < b.y + b.height && b.y < o.y + o.height);
+    if (!under.length) return;
+    node.y(node.y() + Math.max(...under.map(o => o.y + o.height)) + CLEAR_GAP - b.y);
+  }
+}
+
+const copyKey = (evt) => !!evt && (evt.altKey || (evt.ctrlKey && !IS_MAC));
+
+// The copy stays where the original was and the original is what's dragged,
+// which looks the same and keeps the drag going without a break.
+function leaveCopyBehind(node) {
+  const z = node.zIndex();
+  deserializeElement(serializeElement(node), true);
+  elements[elements.length - 1].zIndex(z);
+  select(node);
+}
+
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+  const tag = document.activeElement.tagName;
+  if (tag === 'TEXTAREA' || tag === 'INPUT') return; // copying words, not the element
+  const key = e.key.toLowerCase();
+  if (key === 'd' && selected) { e.preventDefault(); duplicateSelected(); }
+  else if (key === 'c' && selected && !String(getSelection())) { e.preventDefault(); copied = serializeElement(selected); }
+  else if (key === 'v' && copied) { e.preventDefault(); pasteElement(copied); }
+});
 
 // ---------- templates (save/load named designs) ----------
 
@@ -1696,7 +2259,7 @@ function deserializeElement(desc, keepDate) {
     const node = new Konva.Rect({
       x: desc.x, y: desc.y, rotation: desc.rotation,
       width: desc.width, height: desc.height,
-      stroke: 'black', strokeWidth: desc.strokeWidth, fill: null,
+      stroke: 'black', strokeWidth: desc.strokeWidth, fillEnabled: false,
     });
     applyBorderStyle(node, desc.borderStyle || 'solid');
     registerElement(node, 'border');
@@ -1757,7 +2320,8 @@ function commitHistory() {
 function scheduleHistoryCommit() {
   if (restoringHistory) return;
   clearTimeout(historyTimer);
-  historyTimer = setTimeout(commitHistory, 400);
+  // Never halfway through a drag, which would make it two undo steps.
+  historyTimer = setTimeout(() => (Konva.isDragging() ? scheduleHistoryCommit() : commitHistory()), 400);
 }
 
 function restoreHistory(index) {
@@ -1778,11 +2342,13 @@ function restoreHistory(index) {
 }
 
 function undo() {
+  stopTyping();
   commitHistory(); // flush a pending change first, so it's the one undone
   if (historyIndex > 0) restoreHistory(historyIndex - 1);
 }
 
 function redo() {
+  stopTyping();
   if (historyIndex < historyStack.length - 1) restoreHistory(historyIndex + 1);
 }
 
@@ -1808,7 +2374,7 @@ document.addEventListener('keydown', (e) => {
 // than wiring each one individually, any interaction with the panel queues
 // a snapshot; commitHistory() ignores the ones that changed nothing.
 ['input', 'change', 'click'].forEach(type =>
-  document.getElementById('panel').addEventListener(type, scheduleHistoryCommit));
+  ['panel', 'sayDate'].forEach(id => document.getElementById(id).addEventListener(type, scheduleHistoryCommit)));
 
 function loadTemplateData(data) {
   clearCanvas();
@@ -1825,10 +2391,10 @@ async function refreshTemplateList() {
     return;
   }
   list.innerHTML = names.map(n => `
-    <div class="row" style="margin-top:6px;">
-      <span style="flex:1;">${n}</span>
-      <button type="button" data-action="load" data-name="${n}" style="width:auto; margin-top:0; padding:4px 10px;">Load</button>
-      <button type="button" data-action="delete" data-name="${n}" style="width:auto; margin-top:0; padding:4px 10px;">Delete</button>
+    <div class="template-row">
+      <span>${n}</span>
+      <button type="button" data-action="load" data-name="${n}">Load</button>
+      <button type="button" data-action="delete" data-name="${n}">Delete</button>
     </div>`).join('');
   list.querySelectorAll('button').forEach(btn => {
     btn.onclick = async () => {
@@ -1837,6 +2403,11 @@ async function refreshTemplateList() {
         const res = await fetch('/api/templates/' + encodeURIComponent(name));
         loadTemplateData(await res.json());
         showTopPanel('panel');
+      } else if (!btn.classList.contains('sure')) {
+        // Can't be undone, and it's right beside Load: ask for a second tap.
+        btn.classList.add('sure');
+        btn.textContent = 'Sure?';
+        setTimeout(() => { btn.classList.remove('sure'); btn.textContent = 'Delete'; }, 3000);
       } else {
         await fetch('/api/templates/' + encodeURIComponent(name), { method: 'DELETE' });
         refreshTemplateList();
@@ -1859,6 +2430,7 @@ document.getElementById('templateSaveBtn').onclick = async () => {
   const status = document.getElementById('status');
   if (res.ok) {
     nameInput.value = '';
+    nameInput.blur();
     refreshTemplateList();
     status.textContent = `Saved "${name}".`;
     status.className = 'ok';
@@ -1905,16 +2477,26 @@ document.getElementById('printBtn').onclick = async () => {
   status.textContent = 'Printing...';
   status.className = '';
 
-  const dataUrl = stage.toDataURL({ mimeType: 'image/png', pixelRatio: 1 });
-  const blob = await (await fetch(dataUrl)).blob();
-  const form = new FormData();
-  form.append('image', blob, 'label.png');
+  const btn = document.getElementById('printBtn');
+  btn.disabled = true; // a second tap would print a second label
+  try {
+    // Just the label, without the bleed round it.
+    const dataUrl = stage.toDataURL({ mimeType: 'image/png', pixelRatio: 1, x: bleed.x, y: bleed.top, width: LABEL_WIDTH, height: labelHeight });
+    const blob = await (await fetch(dataUrl)).blob();
+    const form = new FormData();
+    form.append('image', blob, 'label.png');
 
-  const res = await fetch('/api/print', { method: 'POST', body: form });
-  const data = await res.json();
+    const res = await fetch('/api/print', { method: 'POST', body: form });
+    const data = await res.json();
 
-  status.textContent = data.success ? 'Printed.' : data.message;
-  status.className = data.success ? 'ok' : 'error';
+    status.textContent = data.success ? 'Printed.' : data.message;
+    status.className = data.success ? 'ok' : 'error';
+  } catch {
+    status.textContent = "Couldn't reach LabelSmith. Try again.";
+    status.className = 'error';
+  } finally {
+    btn.disabled = false;
+  }
 };
 
 // ---------- decorative title ----------
@@ -1952,10 +2534,19 @@ async function randomizeTitleFonts() {
   letters.forEach((span) => {
     const font = pool[Math.floor(Math.random() * pool.length)];
     loadFontPreview(font.family)
-      .then(() => { span.style.fontFamily = `"${font.family}"`; })
+      .then(() => { span.style.fontFamily = `"${font.family}"`; fitTitle(); })
       .catch(() => { /* best-effort — letter just stays in the default font */ });
   });
 }
+
+// The phone's title has a set space between the buttons, and some of these
+// fonts are very wide.
+function fitTitle() {
+  const h1 = document.querySelector('h1');
+  h1.style.fontSize = '';
+  if (onPhone() && h1.scrollWidth > h1.clientWidth) h1.style.fontSize = Math.floor(parseFloat(getComputedStyle(h1).fontSize) * h1.clientWidth / h1.scrollWidth) + 'px';
+}
+window.addEventListener('resize', fitTitle);
 
 // ---------- boot ----------
 
@@ -1981,7 +2572,9 @@ Promise.all(fonts.map(f => f.load())).then(async (loaded) => {
 
   // Seed with one text element, ready to type over immediately, so the
   // label isn't blank on load and there's no click-to-select step first.
-  editText(addText());
+  // Not on a phone: iOS shows no keyboard until there's been a tap.
+  const seed = addText();
+  if (!onPhone()) editText(seed);
   scaleToViewport();
   randomizeTitleFonts();
 });
