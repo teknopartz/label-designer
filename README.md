@@ -17,11 +17,13 @@ It started as a replacement for [brother_ql_web](https://github.com/pklaus/broth
 - **Snapping** to the printable margins, the centre line and other elements while moving or resizing
 - **Layering**: bring to front / send to back
 - **Centring**: centre an element across or down the label in one tap
-- **Magic fit**: one tap scales everything up to fill the tape, spaced evenly, centred, with a margin all round
+- **Magic fit**: one tap scales everything up to fill the tape, spaced evenly, centred, with a margin all round. A date gets a line of its own if that lets everything be bigger.
 - **Duplicate**: a button, Ctrl/Cmd+D, Ctrl/Cmd+C then V, or hold Alt/Option and drag
 - **Undo / redo**: buttons, or Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z
 - **Printer status**: the Print button greys out with a warning when the printer is switched off
-- **Templates**: save, load and delete named designs (stored on the server)
+- **Templates**: save designs by name and pick them by picture (stored on the server)
+- **Nothing lost**: the label you're on is kept in the browser, so a refresh or a closed page brings it back. **New label** starts afresh, and Undo returns to the last one.
+- **A steady layout**: the whole editor fits the screen and the buttons stay put. A long label is shown smaller rather than pushing Print out of sight.
 - **Phone layout** sized for screens as small as an iPhone SE: tap some text and type, with the label in view above the keyboard
 - **Installable** as a home-screen app on phones and tablets
 

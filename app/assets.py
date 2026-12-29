@@ -22,6 +22,7 @@ ICONIFY_COLLECTION_URL = 'https://api.iconify.design/collection?prefix={prefix}'
 # (HTTP 429) as soon as the picker shows a full page of results.
 ICONIFY_ICONS_URL = 'https://api.iconify.design/{prefix}.json?icons={names}'
 ICON_FETCH_CHUNK = 100  # icons per request, keeps the URL a sane length
+ICON_PAGE = 120         # icons sent to the picker at a time; ICON_PAGE in index.html must match
 
 ICON_SETS = {
     'game-icons': 'Clip art',                      # CC BY 3.0 — bold silhouettes
@@ -47,11 +48,20 @@ GAME_ICON_THEMES = {
     'Knights & Castles': 'sword shield helmet castle crown knight dagger bow arrow spear armor catapult tower',
 }
 
+# Matched by a word that means something else there: a cricket bat, a monkey
+# wrench, a Desert Eagle. Left out of the themes, still found by searching.
+GAME_ICON_STRAYS = set(
+    'artillery-shell baseball-bat bat-blade bat-leth bat-mask bird-limb bird-mask bird-scepter butterfly-knife '
+    'butterfly-warning canned-fish chicken-leg chicken-oven cricket-bat desert-eagle fish-cooked fish-smoking '
+    'fried-fish frog-mouth-helm hot-dog interceptor-ship monkey-wrench ping-pong-bat roast-chicken scout-ship '
+    'spiked-bat submarine-missile trojan-horse wolf-trap'.split()
+)
+
 _icon_collection_cache = {}  # prefix -> {category label: [icon names]}
 
+_icon_names_cache = {}       # prefix -> every icon name in the set, themed or not
+
 _font_list_cache = None
-_icon_name_cache = None
-_icon_categories_cache = None  # {category: [icon names]}
 
 # Google Fonts variant id -> (weight, style) pair we register as a webfont.
 # Matches the same normal/bold/italic/bold-italic set used for DejaVu Sans,
@@ -176,7 +186,9 @@ def _icon_categories(prefix):
 
     data = _fetch_json(ICONIFY_COLLECTION_URL.format(prefix=prefix))
     if prefix == 'game-icons':
-        names = sorted(data.get('uncategorized', []))
+        names = sorted(set(data.get('uncategorized', [])))
+        everything = set(names)
+        names = [n for n in names if n not in GAME_ICON_STRAYS]
         categories = {}
         for label, keywords in GAME_ICON_THEMES.items():
             words = set(keywords.split())
@@ -186,13 +198,16 @@ def _icon_categories(prefix):
             label: sorted(n for n in members if _is_wanted_icon(prefix, n))
             for label, members in data.get('categories', {}).items()
         }
+        everything = {n for names in categories.values() for n in names}
     categories = {label: names for label, names in categories.items() if names}
+    _icon_names_cache[prefix] = everything
     _icon_collection_cache[prefix] = categories
     return categories
 
 
 def _icon_names(prefix):
-    return {n for names in _icon_categories(prefix).values() for n in names}
+    _icon_categories(prefix)  # fills the cache
+    return _icon_names_cache[prefix]
 
 
 def _icon_svg(body, width, height):
@@ -238,14 +253,14 @@ def list_icon_sets():
     return [{'id': prefix, 'label': label} for prefix, label in ICON_SETS.items()]
 
 
-def search_icons(prefix, query, limit=120):
+def search_icons(prefix, query, offset=0, limit=ICON_PAGE):
     q = query.lower().strip().replace(' ', '-').replace('_', '-')
     names = _icon_names(prefix)
     # Whole-word matches first ("cat" -> cat, cat-face), then any substring
     # (catapult, caterpillar), each group alphabetical.
     word = sorted(n for n in names if q in n.split('-'))
     partial = sorted(n for n in names if q in n and q not in n.split('-'))
-    results = (word + partial)[:limit]
+    results = (word + partial)[offset:offset + limit]
     _cache_icons(prefix, results)
     return results
 
@@ -257,8 +272,8 @@ def list_icon_categories(prefix):
     ]
 
 
-def icons_in_category(prefix, category, limit=120):
-    results = _icon_categories(prefix).get(category, [])[:limit]
+def icons_in_category(prefix, category, offset=0, limit=ICON_PAGE):
+    results = _icon_categories(prefix).get(category, [])[offset:offset + limit]
     _cache_icons(prefix, results)
     return results
 

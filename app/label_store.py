@@ -1,14 +1,23 @@
 import json
 import os
 import re
+import unicodedata
 
 STORE_DIR = os.path.join(os.path.dirname(__file__), 'data', 'templates')
 
 
+# The name is also the file's name, so what matters is that it can't point
+# anywhere else: no slashes, no leading dot, nothing invisible. Apostrophes,
+# ampersands, accents and emoji are all fine.
 def _safe_filename(name):
-    if not name or not re.match(r'^[A-Za-z0-9 _-]{1,60}$', name):
-        raise ValueError('Template names can only use letters, numbers, spaces, - and _ (max 60 chars)')
-    return name.strip() + '.json'
+    name = unicodedata.normalize('NFC', name or '').strip()
+    if not name:
+        raise ValueError('The template needs a name')
+    if len(name) > 60:
+        raise ValueError('That name is too long (60 characters at most)')
+    if name.startswith('.') or re.search(r'[/\\\x00-\x1f\x7f]', name):
+        raise ValueError("Template names can't use / or \\, or start with a dot")
+    return name + '.json'
 
 
 def list_templates():

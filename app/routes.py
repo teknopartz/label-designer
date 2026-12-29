@@ -109,18 +109,24 @@ def fonts_install():
         return jsonify(error=str(e)), 502
 
 
+def _offset():
+    return max(0, request.args.get('offset', 0, type=int))
+
+
 @bp.route('/api/icons/sets')
 def icon_sets():
     return jsonify(assets.list_icon_sets())
 
 
+# Icons come a page at a time: the picker asks for the next one, with an
+# offset, as you scroll towards the end of what it has.
 @bp.route('/api/icons/<prefix>/search')
 def icons_search(prefix):
     q = request.args.get('q', '')
     if len(q) < 2:
         return jsonify([])
     try:
-        return jsonify(assets.search_icons(prefix, q))
+        return jsonify(assets.search_icons(prefix, q, offset=_offset()))
     except Exception as e:
         current_app.logger.exception("Icon search failed")
         return jsonify(error=str(e)), 502
@@ -138,7 +144,7 @@ def icon_categories(prefix):
 @bp.route('/api/icons/<prefix>/categories/<path:category>')
 def icon_category(prefix, category):
     try:
-        return jsonify(assets.icons_in_category(prefix, category))
+        return jsonify(assets.icons_in_category(prefix, category, offset=_offset()))
     except Exception as e:
         current_app.logger.exception("Icon category fetch failed")
         return jsonify(error=str(e)), 502
@@ -150,7 +156,7 @@ def icon_svg(prefix, name):
         path = assets.get_icon_svg_path(prefix, name)
     except Exception as e:
         return jsonify(error=str(e)), 404
-    return send_file(path, mimetype='image/svg+xml')
+    return send_file(path, mimetype='image/svg+xml', max_age=30 * 24 * 60 * 60)
 
 
 @bp.route('/api/templates')
