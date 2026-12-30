@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#17181b" media="(prefers-color-scheme: dark)">
   <title>LabelSmith</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/static/icons_app/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/static/icons_app/favicon-192.png">
@@ -14,6 +16,36 @@
     @font-face { font-family: 'DejaVu Sans'; src: url('/static/fonts/DejaVuSans-Bold.ttf') format('truetype'); font-weight: bold; font-style: normal; }
     @font-face { font-family: 'DejaVu Sans'; src: url('/static/fonts/DejaVuSans-Oblique.ttf') format('truetype'); font-weight: normal; font-style: italic; }
     @font-face { font-family: 'DejaVu Sans'; src: url('/static/fonts/DejaVuSans-BoldOblique.ttf') format('truetype'); font-weight: bold; font-style: italic; }
+
+    /* Every colour on the page, for light and then dark. Two things stay out of
+       it: the label's paper and anything shown as it will print (icons, pictures
+       of templates) are always black on white. */
+    :root {
+      color-scheme: light dark;
+      --page: white; --card: #fafcff; --desk: #ececef; --desk-line: #dcdce0;
+      --ink: #333; --ink-strong: #222; --ink-title: #444; --ink-soft: #555; --ink-label: #666; --ink-faint: #888;
+      --button: #f1f1f4; --button-plain: #eee; --button-down: #dcdce2; --button-line: #c4c4c9; --line: #ccc;
+      --field: white; --field-line: #bbb; --field-line-strong: #9a9aa2; --field-off: #f4f4f6; --field-off-line: #d5d5da;
+      --tab: #e9e9ec; --tab-over: #f2f2f5;
+      --accent-line: #2563eb; --picked: #dbe7ff; --picked-soft: #eef4ff; --picked-ink: #1741a6; --picked-line: #9db8e8;
+      --bad: #b00; --good: #060; --sure: #fbe3e3; --sure-line: #d58a8a;
+      --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23555' stroke-width='1.6'/%3E%3C/svg%3E");
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page: #17181b; --card: #24262b; --desk: #35383f; --desk-line: #43464e;
+        --ink: #e4e5e9; --ink-strong: #f5f5f7; --ink-title: #d3d4da; --ink-soft: #c3c5cc; --ink-label: #b4b6be; --ink-faint: #9c9ea7;
+        --button: #34373e; --button-plain: #34373e; --button-down: #474b54; --button-line: #5a5e68; --line: #4a4d56;
+        --field: #121316; --field-line: #5a5e68; --field-line-strong: #7d818c; --field-off: #1e2024; --field-off-line: #3d4048;
+        --tab: #1b1c20; --tab-over: #2b2d33;
+        --accent-line: #7aa5ff; --picked: #24407a; --picked-soft: #26324a; --picked-ink: #dbe7ff; --picked-line: #5577b8;
+        --bad: #ff9088; --good: #7fdb93; --sure: #4d282b; --sure-line: #b0645f;
+        --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23c3c5cc' stroke-width='1.6'/%3E%3C/svg%3E");
+      }
+    }
+    html { background: var(--page); }
+    /* These two emoji are drawn in near-black. */
+    @media (prefers-color-scheme: dark) { .ico.plain { display: inline-block; filter: invert(0.85); } }
 
     /* A fixed frame the size of the screen: title, tabs, one panel, then the
        label with its buttons either side. Only what's inside each part
@@ -26,7 +58,7 @@
       --title: clamp(44px, calc(var(--h) - 660px), 100px);
       --panel: 136px;
       --slot: var(--panel);
-      font-family: system-ui, sans-serif; color: #333; box-sizing: border-box; max-width: 1132px; margin: 0 auto; padding: 6px 16px 12px;
+      font-family: system-ui, sans-serif; color: var(--ink); box-sizing: border-box; max-width: 1132px; margin: 0 auto; padding: 6px 16px 12px;
       height: clamp(500px, var(--h), 800px);
       display: grid; grid-template-columns: 150px minmax(0, 1fr) 150px; column-gap: 16px;
       grid-template-rows: var(--title) 48px var(--slot) minmax(0, 1fr);
@@ -37,10 +69,10 @@
     @media (max-width: 880px) { body { --panel: 242px; } }
     /* A picker needs more room than the controls, so the label gives some up. */
     body.picking { --slot: clamp(190px, calc(var(--h) - 330px), 380px); }
-    h1 { grid-area: title; margin: 0; height: var(--title); overflow: hidden; font-size: calc(var(--title) * 0.6); line-height: var(--title); color: #444; text-align: center; white-space: nowrap; }
+    h1 { grid-area: title; margin: 0; height: var(--title); overflow: hidden; font-size: calc(var(--title) * 0.6); line-height: var(--title); color: var(--ink-title); text-align: center; white-space: nowrap; }
     .title-emoji { font-size: 1.2em; vertical-align: -0.06em; }
     .title-letter { display: inline-block; margin-right: 0.12em; }
-    .title-sub { position: absolute; margin-left: 1.2em; font-size: 0.8rem; font-weight: normal; color: #888; }
+    .title-sub { position: absolute; margin-left: 1.2em; font-size: 0.8rem; font-weight: normal; color: var(--ink-faint); }
     @media (max-width: 1000px) { .title-sub { display: none; } }
     .layout { display: contents; }
     .toolbar { grid-area: tabs; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; position: relative; z-index: 1; }
@@ -49,16 +81,16 @@
        (same background, no bottom border, overlapping the panel's top
        border by 1px), the rest look like inactive tabs sitting behind it.
        That makes a heading inside the panel unnecessary. */
-    .toolbar button { padding: 0 4px; font-size: 1.05rem; cursor: pointer; white-space: nowrap; background: #e9e9ec; color: #555; border: 1px solid #ccc; border-bottom: none; border-radius: 8px 8px 0 0; }
+    .toolbar button { padding: 0 4px; font-size: 1.05rem; cursor: pointer; white-space: nowrap; background: var(--tab); color: var(--ink-soft); border: 1px solid var(--line); border-bottom: none; border-radius: 8px 8px 0 0; }
     @media (max-width: 880px) { .toolbar button { font-size: 0.9rem; } }
-    @media (hover: hover) { .toolbar button:hover { background: #f2f2f5; } }
-    .toolbar button.tab-active { background: #fafcff; color: #222; font-weight: 600; margin-bottom: -1px; }
+    @media (hover: hover) { .toolbar button:hover { background: var(--tab-over); } }
+    .toolbar button.tab-active { background: var(--card); color: var(--ink-strong); font-weight: 600; margin-bottom: -1px; }
     /* The space the label lives in. Always the same grey box; the label is the
        white paper in it, so its true edges can be seen. */
-    #stage-wrap { grid-area: stage; margin-top: 12px; box-sizing: border-box; border: 1px solid #dcdce0; border-radius: 6px; background: #ececef; padding: 28px 16px 16px; overflow: hidden auto; }
+    #stage-wrap { grid-area: stage; margin-top: 12px; box-sizing: border-box; border: 1px solid var(--desk-line); border-radius: 6px; background: var(--desk); padding: 28px 16px 16px; overflow: hidden auto; }
     /* The label itself, at its on-screen size. The canvas is a little larger
        all round (see `bleed`), so handles on the label's edge aren't cut off. */
-    #paper { position: relative; margin: 0 auto; background: white; box-shadow: 0 0 0 1px #c9c9ce; }
+    #paper { position: relative; margin: 0 auto; background: white; box-shadow: 0 0 0 1px var(--button-line); }
     #stage-container { position: absolute; transform-origin: top left; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 
     /* Property panel: shares the .dropdown-panel card chrome (border/
@@ -69,7 +101,7 @@
     #panel { font-size: 0.95rem; transition: opacity 0.15s; }
     #panel.disabled { opacity: 0.45; pointer-events: none; }
     #panel .field { display: flex; flex-direction: column; gap: 3px; }
-    #panel .field label { font-size: 0.8rem; line-height: 14px; color: #666; }
+    #panel .field label { font-size: 0.8rem; line-height: 14px; color: var(--ink-label); }
     /* Two rows whatever is selected: what's particular to it, then the same
        buttons in the same places, with a date's own controls after them. */
     #panel .fields-row { display: flex; gap: 10px 20px; flex-wrap: wrap; align-items: flex-end; min-height: 59px; }
@@ -77,15 +109,15 @@
     #panel .field.font { flex: 0 1 330px; min-width: 240px; }
     #panel input[type=range] { width: 100%; height: 42px; margin: 0; }
     #panel .checks { display: flex; gap: 16px; align-items: center; height: 42px; }
-    #panel .checks label { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; color: #333; }
+    #panel .checks label { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; color: var(--ink); }
     #panel .checks input { width: 20px; height: 20px; }
     #panel .row { display: flex; gap: 8px; align-items: center; }
     #panel button, #panel select, #panel input[type=date] { box-sizing: border-box; height: 42px; font-size: 0.95rem; }
     #panel button { padding: 0 14px; cursor: pointer; }
-    #panel select, #panel input[type=date] { padding: 0 8px; border: 1px solid #bbb; border-radius: 4px; background: white; font-family: inherit; }
+    #panel select, #panel input[type=date] { padding: 0 8px; border: 1px solid var(--field-line); border-radius: 4px; background: var(--field); font-family: inherit; }
     #panel .actions-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
     #panel .date-row button { padding: 0 11px; }
-    #panel .empty { color: #999; font-style: italic; }
+    #panel .empty { color: var(--ink-faint); font-style: italic; }
 
     /* Custom font-family picker — native <select> can't reliably render each
        option in its own font (especially on Android), so this is a styled
@@ -93,16 +125,16 @@
     .font-dropdown { position: relative; flex: 1; min-width: 0; }
     .font-row { display: flex; gap: 8px; align-items: stretch; }
     #panel .font-row .font-random { padding: 6px 12px; font-size: 1.2rem; line-height: 1; }
-    .font-dropdown-btn { width: 100%; box-sizing: border-box; text-align: left; padding: 10px; font-size: 1rem; background: white; border: 1px solid #bbb; border-radius: 4px; cursor: pointer; }
-    .font-dropdown-list { position: absolute; z-index: 20; top: 100%; left: 0; right: 0; max-height: 260px; overflow-y: auto; background: white; border: 1px solid #bbb; border-radius: 4px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); display: none; }
+    .font-dropdown-btn { width: 100%; box-sizing: border-box; text-align: left; padding: 10px; font-size: 1rem; background: var(--field); border: 1px solid var(--field-line); border-radius: 4px; cursor: pointer; }
+    .font-dropdown-list { position: absolute; z-index: 20; top: 100%; left: 0; right: 0; max-height: 260px; overflow-y: auto; background: var(--field); border: 1px solid var(--field-line); border-radius: 4px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); display: none; }
     .font-dropdown-list.open { display: block; }
     /* Type a name to jump to it (see wireFontDropdown). */
-    .font-dropdown-find { position: sticky; top: 0; padding: 8px; background: white; border-bottom: 1px solid #ddd; }
-    #panel .font-dropdown-find input { width: 100%; height: 42px; padding: 0 10px; border: 1px solid #bbb; border-radius: 4px; }
-    .font-dropdown-item { padding: 12px; font-size: 1.15rem; cursor: pointer; border-bottom: 1px solid #eee; }
-    .font-dropdown-item:focus { background: #f0f6ff; }
-    @media (hover: hover) { .font-dropdown-item:hover { background: #f0f6ff; } }
-    .font-dropdown-item.selected { background: #e6f0ff; }
+    .font-dropdown-find { position: sticky; top: 0; padding: 8px; background: var(--field); border-bottom: 1px solid var(--line); }
+    #panel .font-dropdown-find input { width: 100%; height: 42px; padding: 0 10px; border: 1px solid var(--field-line); border-radius: 4px; }
+    .font-dropdown-item { padding: 12px; font-size: 1.15rem; cursor: pointer; border-bottom: 1px solid var(--button-plain); }
+    .font-dropdown-item:focus { background: var(--picked-soft); }
+    @media (hover: hover) { .font-dropdown-item:hover { background: var(--picked-soft); } }
+    .font-dropdown-item.selected { background: var(--picked); }
     .font-dropdown-item.found { background: #2563eb; color: white; }
 
     /* The buttons either side of the label, up from the bottom of the frame. */
@@ -114,29 +146,29 @@
     /* Print gets extra weight — same footprint as a toolbar button (it's
        the one action that actually matters), a bold border year-round, and
        a pulsing purple glow on hover to invite the tap. */
-    #printBtn { height: 54px; font-size: 1.05rem; border: 3px solid #333; border-radius: 4px; }
+    #printBtn { height: 54px; font-size: 1.05rem; border: 3px solid var(--ink); border-radius: 4px; }
     #printBtn:hover { border-color: #7c3aed; animation: print-pulse 1.1s ease-in-out infinite; }
     /* Printer switched off/unplugged (see checkPrinter): greyed out and no
        inviting pulse, but still clickable — pressing it gives the error. */
-    #printBtn.offline { border-color: #bbb; color: #999; }
-    #printBtn.offline:hover { border-color: #bbb; animation: none; }
+    #printBtn.offline { border-color: var(--field-line); color: var(--ink-faint); }
+    #printBtn.offline:hover { border-color: var(--field-line); animation: none; }
     @keyframes print-pulse {
       0%, 100% { box-shadow: 0 0 0 0 rgba(124, 58, 237, 0.55); }
       50% { box-shadow: 0 0 0 9px rgba(124, 58, 237, 0); }
     }
     /* Above Print, growing upwards, so a long message moves nothing. */
     #status { font-size: 0.85rem; line-height: 1.3; text-align: center; }
-    .error { color: #b00; }
-    .ok { color: #060; }
-    .hint { font-size: 0.8rem; color: #888; }
+    .error { color: var(--bad); }
+    .ok { color: var(--good); }
+    .hint { font-size: 0.8rem; color: var(--ink-faint); }
 
     /* Shared style for the Font/Icon/Templates toolbar dropdowns, so they
        look and behave consistently instead of each being a slightly
        different one-off box. */
-    .dropdown-panel { grid-area: slot; position: relative; z-index: 2; box-sizing: border-box; min-width: 0; min-height: 0; padding: 10px 14px; border: 1px solid #ccc; border-radius: 0 0 6px 6px; background: #fafcff; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+    .dropdown-panel { grid-area: slot; position: relative; z-index: 2; box-sizing: border-box; min-width: 0; min-height: 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 0 0 6px 6px; background: var(--card); box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
     #panel { z-index: 3; } /* its list of fonts hangs over the label */
-    .dropdown-close, .sheet-top button { height: 40px; padding: 0 14px; font-size: 1rem; line-height: 1.2; cursor: pointer; background: #eee; border: 1px solid #ccc; border-radius: 4px; }
-    .dropdown-panel input[type=text] { box-sizing: border-box; height: 40px; min-width: 0; padding: 0 10px; font-size: 1rem; border: 1px solid #bbb; border-radius: 4px; }
+    .dropdown-close, .sheet-top button { height: 40px; padding: 0 14px; font-size: 1rem; line-height: 1.2; cursor: pointer; background: var(--button-plain); border: 1px solid var(--line); border-radius: 4px; }
+    .dropdown-panel input[type=text] { box-sizing: border-box; height: 40px; min-width: 0; padding: 0 10px; font-size: 1rem; border: 1px solid var(--field-line); border-radius: 4px; }
     /* Choices along the top, what they show in a box of its own underneath
        that scrolls, so the label stays in view. */
     #iconPicker, #fontPicker, #templatesPanel { display: grid; gap: 8px; align-items: center; grid-template-columns: minmax(0, auto) minmax(160px, 1fr) auto; animation: picker-in 0.2s ease; }
@@ -147,16 +179,16 @@
     .scroll-box { align-self: stretch; min-width: 0; padding: 1px; overflow: hidden auto; overscroll-behavior: contain; }
     #iconStarter, #iconResults { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; }
     #iconStarter { margin-bottom: 6px; }
-    #iconStarter button, #iconResults button { display: grid; place-items: center; height: 48px; padding: 0; font: 1.5rem 'DejaVu Sans', sans-serif; border: 1px solid #ccc; border-radius: 4px; background: white; cursor: pointer; }
-    @media (hover: hover) { #iconStarter button:hover, #iconResults button:hover { border-color: #2563eb; } }
+    #iconStarter button, #iconResults button { display: grid; place-items: center; height: 48px; padding: 0; font: 1.5rem 'DejaVu Sans', sans-serif; border: 1px solid var(--line); border-radius: 4px; background: white; color: black; cursor: pointer; }
+    @media (hover: hover) { #iconStarter button:hover, #iconResults button:hover { border-color: var(--accent-line); } }
     #iconResults .hint, #templateList .hint { grid-column: 1 / -1; }
     #iconCredit { margin-top: 8px; }
 
     /* Category chips for browsing the Font/Icon libraries — an alternative
        to typing a name you might not know. */
     .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
-    .chip { padding: 5px 11px; font-size: 0.85rem; font-family: system-ui, sans-serif; border: 1px solid #bbb; border-radius: 999px; background: white; cursor: pointer; }
-    .chip.active { background: #2563eb; color: white; border-color: #2563eb; }
+    .chip { padding: 5px 11px; font-size: 0.85rem; font-family: system-ui, sans-serif; border: 1px solid var(--field-line); border-radius: 999px; background: var(--field); cursor: pointer; }
+    .chip.active { background: #2563eb; color: white; border-color: var(--accent-line); }
     /* Icon-set switcher (Clip art / Emoji / …): same pill look as the
        category chips but larger, since it's the top-level choice. */
     .chip.icon-set { padding: 8px 15px; font-size: 0.95rem; font-weight: 600; }
@@ -165,31 +197,31 @@
     /* Font results as a tag cloud: each font is its own pill with a
        checkbox that installs it in place, rather than a vertical list of
        name + separate Install button. */
-    .font-chip { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; font-size: 1rem; border: 1px solid #bbb; border-radius: 999px; background: white; cursor: pointer; }
-    .font-chip:has(input:checked) { background: #eef4ff; border-color: #9db8e8; }
+    .font-chip { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; font-size: 1rem; border: 1px solid var(--field-line); border-radius: 999px; background: var(--field); cursor: pointer; }
+    .font-chip:has(input:checked) { background: var(--picked-soft); border-color: var(--picked-line); }
     .font-chip input[type=checkbox] { width: 17px; height: 17px; margin: 0; cursor: pointer; flex: 0 0 auto; }
     .font-chip .font-spinner { margin: 0; flex: 0 0 auto; }
     .font-spinner {
       display: inline-block; width: 12px; height: 12px; margin-right: 6px;
-      border: 2px solid #ccc; border-top-color: #666; border-radius: 50%;
+      border: 2px solid var(--line); border-top-color: var(--ink-label); border-radius: 50%;
       animation: font-spin 0.7s linear infinite; vertical-align: middle;
     }
     @keyframes font-spin { to { transform: rotate(360deg); } }
     /* Templates: a picture of each label; tap one to use it. */
     .sheet-top { display: flex; gap: 8px; align-items: center; }
-    .sheet-top h3 { margin: 0 8px 0 0; font-size: 1rem; color: #444; }
+    .sheet-top h3 { margin: 0 8px 0 0; font-size: 1rem; color: var(--ink-title); }
     .sheet-top input { flex: 1; }
-    #templateSaveBtn.sure { color: #b00; font-weight: 600; }
-    #templateTidyBtn[aria-pressed=true] { background: #fbe3e3; border-color: #d58a8a; }
+    #templateSaveBtn.sure { color: var(--bad); font-weight: 600; }
+    #templateTidyBtn[aria-pressed=true] { background: var(--sure); border-color: var(--sure-line); }
     #templateTidyBtn:disabled { opacity: 0.4; cursor: default; }
     #templateList { display: grid; align-content: start; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-    .template-card { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; padding: 6px; border: 1px solid #ccc; border-radius: 6px; background: #ececef; color: #333; font: 0.9rem system-ui, sans-serif; cursor: pointer; }
-    @media (hover: hover) { .template-card:hover { border-color: #2563eb; } }
+    .template-card { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; padding: 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--desk); color: var(--ink); font: 0.9rem system-ui, sans-serif; cursor: pointer; }
+    @media (hover: hover) { .template-card:hover { border-color: var(--accent-line); } }
     .template-card .pic { display: grid; place-items: center; height: 64px; }
-    .template-card img { max-width: 100%; max-height: 64px; background: white; box-shadow: 0 0 0 1px #c9c9ce; }
+    .template-card img { max-width: 100%; max-height: 64px; background: white; box-shadow: 0 0 0 1px var(--button-line); }
     .template-card .name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; }
-    .tidying .template-card { border-color: #d58a8a; background: #fbe3e3; }
-    .template-card.sure .name { color: #b00; font-weight: 600; }
+    .tidying .template-card { border-color: var(--sure-line); background: var(--sure); }
+    .template-card.sure .name { color: var(--bad); font-weight: 600; }
 
     /* Only the phone layout uses these. */
     #says, .cap { display: none; }
@@ -209,18 +241,20 @@
       body {
         position: fixed; inset: 0; height: 100dvh; box-sizing: border-box; max-width: none; margin: 0;
         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        /* --row: a row of controls. --peek: how much of the label shows above a sheet. */
+        --top: 46px; --says: 52px; --row: 42px; --tabs: 52px; --peek: 118px;
         display: grid; grid-template-columns: 112px minmax(0, 1fr) 112px; column-gap: 0; transition: none;
-        grid-template-rows: 46px 52px minmax(0, 1fr) 42px 154px 52px;
+        grid-template-rows: var(--top) var(--says) minmax(0, 1fr) 42px calc(3 * var(--row) + 28px) var(--tabs);
         grid-template-areas: "history title print" "says says says" "stage stage stage" "magic new templates" "panel panel panel" "tabs tabs tabs";
         -webkit-text-size-adjust: 100%;
       }
       .actions { display: contents; }
 
       /* Same shape for every button; iOS otherwise draws its own pills. */
-      button, select, input[type=date] { -webkit-appearance: none; appearance: none; box-sizing: border-box; margin: 0; border: 1px solid #c4c4c9; border-radius: 6px; background: #f1f1f4; color: #333; font-family: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+      button, select, input[type=date] { -webkit-appearance: none; appearance: none; box-sizing: border-box; margin: 0; border: 1px solid var(--button-line); border-radius: 6px; background: var(--button); color: var(--ink); font-family: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
       button { -webkit-user-select: none; user-select: none; }
-      select { padding-right: 24px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23555' stroke-width='1.6'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 9px center !important; }
-      button:active { background: #dcdce2; }
+      select { padding-right: 24px !important; background-image: var(--arrow) !important; background-repeat: no-repeat !important; background-position: right 9px center !important; }
+      button:active { background: var(--button-down); }
       button:disabled { opacity: 0.4; }
       /* Under 16px, iOS zooms the whole page in when a field is tapped. */
       input, select, textarea, #panel input[type=text] { font-size: 16px; }
@@ -229,21 +263,22 @@
       .title-emoji, .title-sub { display: none; }
       .history-row { grid-area: history; align-self: center; margin-left: 8px; gap: 6px; }
       .history-row button { height: 38px; font-size: 1.25rem; }
-      #printBtn { grid-area: print; align-self: center; margin-right: 8px; height: 38px; padding: 0; font-size: 1rem; font-weight: 600; border-width: 2px; border-color: #333; }
+      #printBtn { grid-area: print; align-self: center; margin-right: 8px; height: 38px; padding: 0; font-size: 1rem; font-weight: 600; border-width: 2px; border-color: var(--ink); }
 
       /* What the selected text says, or a selected date's date. */
       #says { grid-area: says; display: flex; gap: 6px; padding: 2px 8px 6px; }
-      #sayText { flex: 1; min-width: 0; box-sizing: border-box; height: 44px; margin: 0; padding: 11px 10px; border: 1px solid #9a9aa2; border-radius: 6px; background: white; color: #222; font: 16px/20px system-ui, sans-serif; resize: none; -webkit-appearance: none; appearance: none; }
+      #sayText { flex: 1; min-width: 0; box-sizing: border-box; height: 44px; margin: 0; padding: 11px 10px; border: 1px solid var(--field-line-strong); border-radius: 6px; background: var(--field); color: var(--ink-strong); font: 16px/20px system-ui, sans-serif; resize: none; -webkit-appearance: none; appearance: none; }
       #sayText.lines { padding-top: 1px; padding-bottom: 1px; }
-      #sayText:focus { outline: 2px solid #2563eb; outline-offset: -1px; }
-      #sayText:disabled { background: #f4f4f6; border-color: #d5d5da; opacity: 1; }
+      #sayText:focus { outline: 2px solid var(--accent-line); outline-offset: -1px; }
+      #sayText:disabled { background: var(--field-off); border-color: var(--field-off-line); opacity: 1; }
       #sayBtn { flex: 0 0 76px; height: 44px; padding: 0; font-size: 0.95rem; }
-      .typing #sayBtn { background: #2563eb; border-color: #2563eb; color: white; font-weight: 600; }
+      .typing #sayBtn { background: #2563eb; border-color: var(--accent-line); color: white; font-weight: 600; }
       #sayDate { display: none; }
       #says.is-date > :not(#sayDate) { display: none; }
       #says.is-date #sayDate { display: grid; grid-template-columns: 42px minmax(0, 1fr) 42px 142px; gap: 6px; width: 100%; }
       #sayDate > * { width: 100%; height: 44px; min-width: 0; padding: 0 6px; font-size: 16px; }
-      #sayDate input { background: white; }
+      #sayDate input { background: var(--field); white-space: nowrap; }
+      #sayDate ::-webkit-date-and-time-value { margin: 0; text-align: center; white-space: nowrap; }
 
       #stage-wrap { margin: 0; border-width: 1px 0; border-radius: 0; overscroll-behavior: contain; }
 
@@ -252,93 +287,115 @@
       #newBtn { grid-area: new; justify-self: center; width: 112px; max-width: 100%; }
       #templatesBtn { grid-area: templates; margin-right: 8px; }
       /* Takes the title's place, beside Print, while it has something to say. */
-      #status { grid-area: title; z-index: 1; display: grid; place-items: center; padding: 0 6px; background: white; font-size: 0.75rem; line-height: 1.2; }
+      #status { grid-area: title; z-index: 1; display: grid; place-items: center; padding: 0 6px; background: var(--page); font-size: 0.75rem; line-height: 1.2; }
       #status:empty { display: none; }
 
       /* Along the foot: the same tabs, joined to the panel above them. */
       .toolbar { grid-area: tabs; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; }
-      .toolbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; font-size: 0.7rem; border: 0; border-top: 1px solid #ccc; border-radius: 0 0 6px 6px; background: #e9e9ec; }
+      .toolbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; font-size: 0.7rem; border: 0; border-top: 1px solid var(--line); border-radius: 0 0 6px 6px; background: var(--tab); }
       .toolbar .ico { font-size: 1.25rem; line-height: 1.2; }
-      .toolbar button.tab-active { margin: 0; padding: 0; border-top-color: #fafcff; background: #fafcff; }
+      .toolbar button.tab-active { margin: 0; padding: 0; border-top-color: var(--card); background: var(--card); }
 
       .dropdown-panel { border-width: 1px 0 0; border-radius: 0; box-shadow: none; }
       #panel { grid-area: panel; padding: 7px 8px; font-size: 0.85rem; overflow: hidden; }
-      #panel button { padding: 0; font-size: 0.85rem; }
+      #panel button { height: var(--row); padding: 0; font-size: 0.85rem; }
       /* Always three rows: two for the kind of thing selected, and the same
          eight buttons along the bottom whatever it is. */
-      #panel .fields-row { display: grid; grid-template-columns: minmax(0, 1fr) 58px 58px; gap: 6px; height: 90px; grid-auto-rows: 42px; align-items: stretch; }
+      #panel .fields-row { display: grid; grid-template-columns: minmax(0, 1fr) 58px 58px; gap: 6px; height: calc(2 * var(--row) + 6px); min-height: 0; grid-auto-rows: var(--row); align-items: stretch; }
       #panel .field.grow { min-width: 0; grid-column: 1 / -1; }
       #panel .field label { font-size: 0.75rem; line-height: 14px; }
       #panel .field { gap: 0; }
-      #panel .field input[type=range] { height: 28px; margin: 0; }
+      #panel .field input[type=range] { height: calc(var(--row) - 14px); margin: 0; }
       #panel .field.pick { flex-direction: row; align-items: center; gap: 10px; }
       #panel .field.pick > label { flex: 0 0 auto; font-size: 0.85rem; }
-      #panel .field.pick select { flex: 1; min-width: 0; height: 42px; padding: 0 10px; background: white; }
+      #panel .field.pick select { flex: 1; min-width: 0; height: var(--row); padding: 0 10px; background: var(--field); }
       #panel .field.font { grid-area: 1 / 1; min-width: 0; }
       #panel .field.font > label { display: none; }
-      #panel .font-row { height: 42px; gap: 6px; }
+      #panel .font-row { height: var(--row); gap: 6px; }
       #panel .font-row .font-random { width: 42px; padding: 0; }
-      #panel .font-dropdown-btn { height: 42px; padding: 0 10px; font-size: 1rem; background: white; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      #panel .font-dropdown-btn { height: var(--row); padding: 0 10px; font-size: 1rem; background: var(--field); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
       #panel .checks { display: contents; }
-      #panel .checks label { position: relative; justify-content: center; border: 1px solid #c4c4c9; border-radius: 6px; background: #f1f1f4; font-size: 0.85rem; }
-      #panel .checks label:has(input:checked) { background: #dbe7ff; border-color: #2563eb; color: #1741a6; font-weight: 600; }
+      #panel .checks label { position: relative; justify-content: center; border: 1px solid var(--button-line); border-radius: 6px; background: var(--button); font-size: 0.85rem; }
+      #panel .checks label:has(input:checked) { background: var(--picked); border-color: var(--accent-line); color: var(--picked-ink); font-weight: 600; }
       #panel .checks input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
       #panel .checks label { grid-row: 1; }
       #panel .field.size { grid-area: 2 / 1; }
       #panel #p_fitwidth { grid-area: 2 / 2 / auto / -1; }
       #panel .actions-row { display: grid; grid-template-columns: repeat(4, minmax(0, 34fr)) repeat(2, minmax(0, 43fr)) minmax(0, 50fr) minmax(0, 43fr); gap: 5px; margin-top: 6px; }
       #panel .actions-row .row { display: contents; }
-      #panel .actions-row button { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 42px; font-size: 1rem; line-height: 1.15; }
+      #panel .actions-row button { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 1rem; line-height: 1.15; }
       #panel .actions-row .word { display: none; }
-      .cap { display: block; font-size: 0.65rem; color: #555; }
+      .cap { display: block; font-size: 0.65rem; color: var(--ink-soft); }
 
       /* Font, Icon and Templates come up over the controls and scroll inside
          themselves, leaving the label in view above. */
-      #fontPicker, #iconPicker, #templatesPanel { grid-area: stage-start / 1 / panel-end / -1; z-index: 5; margin-top: 118px; padding: 0 8px 8px; overflow: hidden auto; overscroll-behavior: contain; border: 1px solid #c4c4c9; border-width: 1px 0 0; box-shadow: 0 -4px 14px rgba(0,0,0,0.12); transition: margin-top 0.25s ease; animation: sheet-up 0.2s ease; }
+      #fontPicker, #iconPicker, #templatesPanel { grid-area: stage-start / 1 / panel-end / -1; z-index: 5; margin-top: var(--peek); padding: 0 8px 8px; overflow: hidden auto; overscroll-behavior: contain; border: 1px solid var(--button-line); border-width: 1px 0 0; box-shadow: 0 -4px 14px rgba(0,0,0,0.12); transition: margin-top 0.25s ease; animation: sheet-up 0.2s ease; }
       @keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } }
       /* While searching, they rise to clear the keyboard. */
-      #fontPicker.raised, #iconPicker.raised, #templatesPanel.raised { margin-top: -52px; }
+      #fontPicker.raised, #iconPicker.raised, #templatesPanel.raised { margin-top: calc(-1 * var(--says)); }
       /* The box you type in and the ✕ stay put at the top; the rest scrolls. */
       #fontPicker, #iconPicker { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; padding-top: 8px; }
       #fontPicker > *, #iconPicker > *, #iconScroll > * { flex: 1 0 100%; min-width: 0; margin: 0; }
       /* The whole sheet scrolls here, not a box inside it. */
       #iconScroll { display: contents; }
       .scroll-box { padding: 0; overflow: visible; }
-      #fontPicker > input, #iconPicker > input, #fontPicker > .dropdown-close, #iconPicker > .dropdown-close, .sheet-top { position: sticky; top: 0; right: auto; z-index: 2; height: 42px; box-shadow: 0 0 0 8px #fafcff; }
+      #fontPicker > input, #iconPicker > input, #fontPicker > .dropdown-close, #iconPicker > .dropdown-close, .sheet-top { position: sticky; top: 0; right: auto; z-index: 2; height: 42px; box-shadow: 0 0 0 8px var(--card); }
       #fontPicker > input, #iconPicker > input { order: -2; flex: 1 1 0; }
       #fontPicker > .dropdown-close, #iconPicker > .dropdown-close { order: -1; }
       #fontPicker > .dropdown-close, #iconPicker > .dropdown-close, #templatesPanel .sheet-top .dropdown-close { flex: 0 0 42px; padding: 0; font-size: 1.1rem; }
       #templatesPanel { display: block; padding-top: 8px; }
-      .sheet-top { gap: 6px; background: #fafcff; }
+      .sheet-top { gap: 6px; background: var(--card); }
       .sheet-top h3 { display: none; }
       .sheet-top button { height: 42px; font-size: 0.95rem; }
       #templateTidyBtn { flex: 0 0 42px; padding: 0; }
       #templateList { margin-top: 12px; }
-      .dropdown-panel input[type=text] { min-width: 0; box-sizing: border-box; height: 42px; padding: 0 10px; border: 1px solid #9a9aa2; border-radius: 6px; -webkit-appearance: none; appearance: none; }
+      .dropdown-panel input[type=text] { min-width: 0; box-sizing: border-box; height: 42px; padding: 0 10px; border: 1px solid var(--field-line-strong); border-radius: 6px; -webkit-appearance: none; appearance: none; }
       /* Chips stay on one line each and slide sideways. */
       #iconSets.chip-row, #iconCategories .chip-row, #fontCategories .chip-row { flex-wrap: nowrap; margin: 0; overflow-x: auto; scrollbar-width: none; }
       .chip-row::-webkit-scrollbar { display: none; }
       .chip { flex: 0 0 auto; height: 36px; padding: 0 12px; }
-      .chip.active { background: #2563eb; color: white; border-color: #2563eb; }
+      .chip.active { background: #2563eb; color: white; border-color: var(--accent-line); }
       .font-chip { min-height: 40px; box-sizing: border-box; }
       #iconStarter, #iconResults { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 6px; }
       #iconStarter { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-      #iconStarter button, #iconResults button { background: white; }
+      #iconStarter button, #iconResults button { background: white; color: black; }
       #iconStarter button { height: 40px; font-size: 1.3rem; }
       #templateList { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 
       /* The list of installed fonts takes the same place as those three. */
-      .font-dropdown-list { position: fixed; z-index: 6; top: calc(env(safe-area-inset-top) + 216px); bottom: calc(env(safe-area-inset-bottom) + 52px); max-height: none; border-width: 1px 0 0; border-radius: 0; box-shadow: 0 -4px 14px rgba(0,0,0,0.12); overscroll-behavior: contain; transition: top 0.25s ease; }
-      .font-dropdown-list.raised { top: calc(env(safe-area-inset-top) + 46px); }
+      .font-dropdown-list { position: fixed; z-index: 6; top: calc(env(safe-area-inset-top) + var(--top) + var(--says) + var(--peek)); bottom: calc(env(safe-area-inset-bottom) + var(--tabs)); max-height: none; border-width: 1px 0 0; border-radius: 0; box-shadow: 0 -4px 14px rgba(0,0,0,0.12); overscroll-behavior: contain; transition: top 0.25s ease; }
+      .font-dropdown-list.raised { top: calc(env(safe-area-inset-top) + var(--top)); }
       /* Room for the last fonts to jump up above the keyboard too. */
       .font-dropdown-list.raised::after { content: ''; display: block; height: 100%; }
     }
 
-    /* The first iPhone SE, or a newer one with Display Zoom on. */
+    /* The first iPhone SE, or a newer one with Display Zoom on: with Safari's
+       bars showing, the page gets about 320 x 400. The label comes first, so the
+       buttons under it join the top row, as they do with a phone on its side,
+       and every other row gives up a little. */
     @media (max-width: 350px) {
+      body {
+        --top: 44px; --says: 48px; --row: 38px; --tabs: 44px; --peek: 84px;
+        grid-template-columns: 84px minmax(0, 49fr) minmax(0, 42fr) minmax(0, 53fr) 84px;
+        grid-template-rows: var(--top) var(--says) minmax(0, 1fr) calc(3 * var(--row) + 26px) var(--tabs);
+        grid-template-areas: "history magic new templates print" "says says says says says" "stage stage stage stage stage" "panel panel panel panel panel" "tabs tabs tabs tabs tabs";
+      }
+      h1 { display: none; }
+      .history-row { gap: 4px; }
+      #magicFitBtn, #newBtn, #templatesBtn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; justify-self: stretch; width: auto; height: 38px; margin: 0 0 0 4px; font-size: 0.6rem; line-height: 1.2; }
+      .actions .ico { font-size: 1rem; line-height: 1.1; }
+      #newBtn .word { display: none; }
+      #printBtn { margin-left: 4px; }
+      #status { grid-area: stage; place-self: end center; margin-bottom: 8px; padding: 6px 12px; border: 1px solid var(--button-line); border-radius: 6px; pointer-events: none; }
+      #says { padding: 2px 8px; }
+      #says.is-date #sayDate { grid-template-columns: 31px minmax(0, 1fr) 31px 128px; gap: 4px; }
+      #sayDate > * { padding: 0 2px; }
+      #sayDate select { padding: 0 15px 0 4px !important; background-position: right 3px center !important; }
+      .toolbar button { gap: 0; font-size: 0.68rem; }
+      .toolbar .ico { font-size: 1.15rem; }
+      #panel { padding: 6px 8px; }
       #panel .actions-row { gap: 4px; }
       .cap { font-size: 0.54rem; }
-      #newBtn .word { display: none; }
     }
 
     /* Phone on its side: label and controls side by side. The width matters:
@@ -348,7 +405,7 @@
       body { grid-template-columns: minmax(84px, 112px) minmax(92px, 112px) minmax(92px, 1fr) minmax(140px, 160px) minmax(140px, 160px); grid-template-rows: 44px 50px minmax(0, 1fr) 46px; grid-template-areas: "history magic new templates print" "says says says says says" "stage stage stage panel panel" "tabs tabs tabs tabs tabs"; }
       h1 { display: none; }
       #templatesBtn, #magicFitBtn, #newBtn { margin: 0 4px; height: 38px; }
-      #status { grid-area: stage; place-self: end center; margin-bottom: 8px; padding: 6px 12px; border: 1px solid #c9c9ce; border-radius: 6px; pointer-events: none; }
+      #status { grid-area: stage; place-self: end center; margin-bottom: 8px; padding: 6px 12px; border: 1px solid var(--button-line); border-radius: 6px; pointer-events: none; }
       .toolbar button { flex-direction: row; gap: 5px; font-size: 0.8rem; }
       #panel { border-left-width: 1px; overflow: hidden auto; }
       #fontPicker, #iconPicker, #templatesPanel { grid-area: stage-start / panel-start / panel-end / panel-end; margin-top: -50px; }
@@ -366,7 +423,7 @@
     <button id="addImageBtn"><span class="ico">🖼️</span> <span>Image</span></button>
     <input type="file" id="imageInput" accept="image/*" style="display:none">
     <button id="addBorder"><span class="ico">⬜</span> <span>Border</span></button>
-    <button id="addLine"><span class="ico">➖</span> <span>Line</span></button>
+    <button id="addLine"><span class="ico plain">➖</span> <span>Line</span></button>
     <button id="addDate"><span class="ico">📅</span> <span>Date</span></button>
     <button id="addIconBtn"><span class="ico">⭐</span> <span>Icon</span></button>
     <button id="addFontBtn"><span class="ico">🔤</span> <span>Font</span></button>
@@ -417,9 +474,9 @@
         <button id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button>
         <button id="redoBtn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>↷</button>
       </div>
-      <button id="magicFitBtn" title="Make everything as large as fits, evenly spaced and centred, with a margin all round">✨ Magic fit</button>
-      <button id="newBtn" title="Start a new label (Undo brings this one back)">➕ New<span class="word"> label</span></button>
-      <button id="templatesBtn">📁 Templates</button>
+      <button id="magicFitBtn" title="Make everything as large as fits, evenly spaced and centred, with a margin all round"><span class="ico">✨</span> <span>Magic fit</span></button>
+      <button id="newBtn" title="Start a new label (Undo brings this one back)"><span class="ico plain">➕</span> <span>New<span class="word"> label</span></span></button>
+      <button id="templatesBtn"><span class="ico">📁</span> <span>Templates</span></button>
     </div>
     <div class="actions">
       <div id="status"></div>
@@ -460,6 +517,13 @@ let labelHeight = MIN_HEIGHT; // the label's own length, without the bleed
 let viewScale = 1;            // screen px per label px
 
 const stage = new Konva.Stage({ container: 'stage-container', width: LABEL_WIDTH, height: MIN_HEIGHT });
+// The paper is drawn, not left to the page's own white: browser add-ons that
+// darken pages recolour the page but not a canvas, which left black text on
+// black. It has a layer to itself so it's never part of what's printed.
+const paperLayer = new Konva.Layer({ listening: false });
+const paperSheet = new Konva.Rect({ width: LABEL_WIDTH, height: MIN_HEIGHT, fill: 'white' });
+paperLayer.add(paperSheet);
+stage.add(paperLayer);
 const layer = new Konva.Layer();
 stage.add(layer);
 
@@ -549,7 +613,12 @@ let wasTyping = false;
 document.addEventListener('pointerdown', () => { wasTyping = !!typingNode; }, true);
 
 let lastTap = 0;
+// A mouse that ends a drag or a resize off the canvas is followed by a click on
+// the grey space, which would let go of what was just being changed.
+let letGo = 0;
+const justLetGo = () => Date.now() - letGo < 100;
 stage.on('click tap', (e) => {
+  if (justLetGo()) return;
   // A touch the browser was left to handle (see fitToTouch) is followed by a
   // made-up mouse click; it's the same tap, not a second one.
   if (e.type === 'tap') lastTap = Date.now();
@@ -567,7 +636,7 @@ stage.on('click tap', (e) => {
 
 // The same for the grey space round the label, which isn't part of the canvas.
 document.getElementById('stage-wrap').addEventListener('click', (e) => {
-  if (e.target.id !== 'stage-wrap' || !onPhone()) return;
+  if (e.target.id !== 'stage-wrap' || !onPhone() || justLetGo()) return;
   if (wasTyping) stopTyping();
   else select(null);
 });
@@ -602,7 +671,10 @@ function fitToTouch() {
     anchorCornerRadius: phone ? 7 * px : 0,
     anchorStrokeWidth: (phone ? 1.5 : 1) * px,
     borderStrokeWidth: (phone ? 1.5 : 1) * px,
-    rotateAnchorOffset: 20 * px,
+    // Held off what's selected, or on a phone they'd cover the ends of small
+    // text. Between them these two just fit the space above the label.
+    padding: phone ? 6 * px : 0,
+    rotateAnchorOffset: (phone ? 15 : 20) * px,
     rotateEnabled: !typingNode,
   });
   let anchors = ALL_ANCHORS;
@@ -697,6 +769,7 @@ function scaleToViewport() {
   bleed = { x: Math.floor(16 * px), top: Math.floor(28 * px), bottom: Math.floor(16 * px) };
   stage.position({ x: bleed.x, y: bleed.top });
   stage.size({ width: LABEL_WIDTH + 2 * bleed.x, height: labelHeight + bleed.top + bleed.bottom });
+  paperSheet.height(labelHeight);
   Object.assign(paper.style, { width: LABEL_WIDTH * viewScale + 'px', height: labelHeight * viewScale + 'px' });
   Object.assign(document.getElementById('stage-container').style, { left: -bleed.x * viewScale + 'px', top: -bleed.top * viewScale + 'px', transform: `scale(${viewScale})` });
   fitToTouch();
@@ -832,6 +905,7 @@ function registerElement(node, type, keepDropdownOpen) {
   node.draggable(true);
   node.on('dragstart', (e) => { if (copyKey(e.evt)) leaveCopyBehind(node); });
   node.on('dragmove', () => { snapOnDragMove(node); clampToPanel(node); });
+  node.on('dragend transformend', () => { letGo = Date.now(); });
   node.on('dragend', () => { clearGuides(); recalcStageSize(); scheduleHistoryCommit(); });
   if (type === 'text') {
     // Text boxes always hug their text (see refitText), so every handle
@@ -1156,7 +1230,7 @@ function editText(node) {
     position: 'absolute',
     boxSizing: 'border-box',
     lineHeight: (node.lineHeight ? node.lineHeight() : 1),
-    border: '1px solid #888', padding: '0', margin: '0', background: 'white', outline: 'none', resize: 'none', overflow: 'hidden',
+    border: '1px solid #888', padding: '0', margin: '0', background: 'white', color: 'black', colorScheme: 'light', outline: 'none', resize: 'none', overflow: 'hidden',
   });
 
   // Recomputed on every call rather than once, and anchored to document flow
@@ -2671,9 +2745,11 @@ async function drawPicture(data) {
   const small = new Konva.Stage({ container: document.createElement('div'), width: LABEL_WIDTH, height: MIN_HEIGHT });
   const only = new Konva.Layer({ listening: false });
   small.add(only);
-  only.add(...nodes);
+  const sheet = new Konva.Rect({ width: LABEL_WIDTH, fill: 'white' }); // see paperSheet
+  only.add(sheet, ...nodes);
   await Promise.all(nodes.map(node => node.drawn));
   small.height(labelLength(nodes.map(node => node.getClientRect({ relativeTo: small }))));
+  sheet.height(small.height());
   only.draw();
   const url = small.toDataURL({ pixelRatio: 0.4 });
   small.destroy();
@@ -2795,8 +2871,10 @@ document.getElementById('printBtn').onclick = async () => {
   const btn = document.getElementById('printBtn');
   btn.disabled = true; // a second tap would print a second label
   try {
-    // Just the label, without the bleed round it.
+    // Just the label, without the bleed round it or the white sheet behind it.
+    paperLayer.hide();
     const dataUrl = stage.toDataURL({ mimeType: 'image/png', pixelRatio: 1, x: bleed.x, y: bleed.top, width: LABEL_WIDTH, height: labelHeight });
+    paperLayer.show();
     const blob = await (await fetch(dataUrl)).blob();
     const form = new FormData();
     form.append('image', blob, 'label.png');

@@ -25,6 +25,7 @@ It started as a replacement for [brother_ql_web](https://github.com/pklaus/broth
 - **Nothing lost**: the label you're on is kept in the browser, so a refresh or a closed page brings it back. **New label** starts afresh, and Undo returns to the last one.
 - **A steady layout**: the whole editor fits the screen and the buttons stay put. A long label is shown smaller rather than pushing Print out of sight.
 - **Phone layout** sized for screens as small as an iPhone SE: tap some text and type, with the label in view above the keyboard
+- **Dark mode**, following the phone or computer's own setting. The label stays white, as it will print.
 - **Installable** as a home-screen app on phones and tablets
 
 ## Hardware support
