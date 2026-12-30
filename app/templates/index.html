@@ -1303,7 +1303,7 @@ const DATE_FORMATS = {
   'dmy_slash': (d) => d.toLocaleDateString('en-GB'),                                    // 10/08/2026
   'dmy_short': (d) => d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), // 10 Aug 2026
   'mdy_long':  (d) => d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }), // Aug 10, 2026
-  'iso':       (d) => d.toISOString().slice(0, 10),                                     // 2026-08-10
+  'iso':       (d) => toLocalISODate(d),                                                // 2026-08-10
 };
 const DATE_FORMAT_LABELS = {
   dmy_slash: 'DD/MM/YYYY', dmy_short: 'DD Mon YYYY', mdy_long: 'Mon DD, YYYY', iso: 'YYYY-MM-DD',
